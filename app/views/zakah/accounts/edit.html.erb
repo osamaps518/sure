@@ -2,7 +2,31 @@
   <% dialog.with_header(title: t(".title"), subtitle: t(".description")) %>
   <% dialog.with_body do %>
     <%= styled_form_with url: zakah_accounts_path, method: :patch, data: { turbo_frame: :_top } do %>
-      <div class="flex justify-end gap-2">
+      <div class="space-y-4">
+        <% if @accounts.empty? %>
+          <p class="text-sm text-secondary"><%= t(".empty") %></p>
+        <% end %>
+
+        <% @accounts.each do |account| %>
+          <%= fields_for "accounts[#{account.id}]", @settings[account.id] || ZakahAccountSetting.new(account: account), builder: StyledFormBuilder do |fields| %>
+            <%= render DS::Card.new(class: "gap-3", data: { zakah_account: account.id }) do %>
+              <%= render "zakah/account_toggle", fields: fields, account: account,
+                         detail: t(".detail", type: account.accountable.class.singular_display_name, balance: format_money(account.balance_money)) %>
+
+              <% if (kinds = ZakahAccountSetting::ASSET_KINDS[account.accountable_type]) %>
+                <%= fields.select :asset_kind, kinds.map { |kind| [ t("zakah.asset_kinds.#{kind}"), kind ] },
+                                  { include_blank: t(".choose_kind"), label: t(".asset_kind") } %>
+              <% end %>
+
+              <%= fields.number_field :interest_amount, min: 0, step: "any",
+                                      label: t(".interest_amount", currency: account.currency),
+                                      help_text: t(".interest_help") %>
+            <% end %>
+          <% end %>
+        <% end %>
+      </div>
+
+      <div class="mt-4 flex justify-end gap-2">
         <%= render DS::Button.new(text: t("shared.cancel"), type: :button, variant: :secondary, data: { action: "DS--dialog#close" }) %>
         <%= render DS::Button.new(text: t("zakah.save"), type: :submit) %>
       </div>

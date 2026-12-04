@@ -1,0 +1,17 @@
+<%# locals: (name:, amount:, notes: [], sources: []) %>
+<%# One account in a step: its amount (or "Unknown"), how it counts, and the fatwas behind that. %>
+<%= render DS::DetailRow.new(label: name, align: :baseline) do |row| %>
+  <% row.with_value do %>
+    <span class="privacy-sensitive text-primary"><%= zakah_money(amount) %></span>
+    <% notes.compact.each do |note| %>
+      <span class="block text-xs text-secondary"><%= note %></span>
+    <% end %>
+    <% if sources.any? %>
+      <span class="flex flex-wrap justify-end gap-x-2 text-xs">
+        <% sources.each do |source| %>
+          <%= render DS::Link.new(text: source.label, href: source.url, variant: :default, target: "_blank") %>
+        <% end %>
+      </span>
+    <% end %>
+  <% end %>
+<% end %>

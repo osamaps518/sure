@@ -1,0 +1,9 @@
+<%# locals: (fields:, account:, detail:) %>
+<%# The heading of one account card in the accounts and debts forms: name, a detail line, the "it's mine" toggle. %>
+<div class="flex items-center justify-between gap-3">
+  <div>
+    <p class="text-sm font-medium text-primary"><%= account.name %></p>
+    <p class="privacy-sensitive text-xs text-secondary"><%= detail %></p>
+  </div>
+  <%= fields.toggle :included, aria: { label: t("zakah.account_toggle.included", name: account.name) } %>
+</div>

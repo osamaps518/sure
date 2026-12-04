@@ -3,10 +3,53 @@ en:
   zakah:
     accounts:
       edit:
-        description: Choosing your accounts isn't built yet. Saving changes nothing.
+        asset_kind: What is it held for?
+        choose_kind: Choose…
+        description: Turn on the accounts that are yours. Each one counts in full.
+        detail: "%{type} · %{balance}"
+        empty: You have no asset accounts.
+        interest_amount: Interest included in this balance (%{currency})
+        interest_help: Interest isn't zakah. It's taken out of the total and shown separately, to give away.
         title: Your accounts
+      update:
+        saved: Your accounts are saved.
+    asset_kinds:
+      for_resale: Bought to resell
+      long_term_fixed: Long-term shares in companies with fixed assets
+      mutual_fund: Mutual fund
+      not_for_resale: Not for resale (including your home)
+      other: Something else
+      savings_gold: Gold kept as savings
+      trading: Shares held for trading
+      unknown: Mixed, a pension, or not sure
+      worn_jewelry: Jewelry that is worn
     assets:
+      empty: Turn on the accounts that are yours to start.
+      interest_taken_out: "%{amount} of interest taken out, to give away"
       open_form: Choose your accounts
       title: Assets
+    roles:
+      exempt: Not zakatable · %{ruling}
+      review: Needs review · %{ruling}
+      review_untagged: Needs review
+      zakatable: Counted · %{ruling}
+    rulings:
+      crypto: crypto
+      depository: bank balance
+      for_resale: market value
+      long_term_fixed: cash only
+      mutual_fund: market value
+      not_for_resale: not for resale
+      other_asset: no settled ruling
+      pension: pension
+      savings_gold: gold by weight
+      special_occasion_jewelry: jewelry worn on occasions
+      trade_goods: market value
+      trading: market value
+      vehicle: vehicle
+      worn_jewelry: worn jewelry
     total:
+      earned_interest: Earned interest, to give away
+      earned_interest_note: Interest isn't zakah and isn't in the total. All of it is given away.
       title: Total
+      zakatable_total: Zakatable total, without interest

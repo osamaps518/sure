@@ -1,9 +1,18 @@
 ---
 en:
   zakah:
+    account_toggle:
+      included: "%{name} is mine"
     estimate_incomplete: Estimate incomplete
     gaps:
+      asset_kind_missing: Choose what %{subject} is held for.
+      asset_kind_unknown: "%{subject} is marked mixed or not sure, so it can't be counted yet. A pension depends on its contract and on when you can take the money."
+      debt_offset_missing: Say whether %{subject} is a personal need or surplus, so debts can be set against it.
+      interest_exceeds_value: The interest entered for %{subject} is more than its value.
+      metal_weight_missing: Gold in %{subject} counts by its weight of pure gold, which the app can't record yet; its value alone isn't enough.
       missing_amount: An amount the estimate needs is missing.
+      missing_fx_rate: There's no %{subject} exchange rate for %{on}.
+      needs_review: There's no settled ruling for %{subject}. Ask a scholar, then change how it's counted.
       not_built: Not built yet.
     not_enabled: Turn on Zakah in Settings → Preferences to see this page.
     preference:
@@ -17,3 +26,4 @@ en:
     step:
       number: Step %{number}
       sources: Sources
+    unknown_amount: Unknown

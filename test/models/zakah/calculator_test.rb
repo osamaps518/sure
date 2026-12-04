@@ -148,12 +148,13 @@ class Zakah::CalculatorTest < ActiveSupport::TestCase
     end
   end
 
-  test "the stubs together are incomplete, never below nisab" do
+  test "nothing ticked against the nisab stub is incomplete, never below nisab" do
     user = users(:family_admin)
     net = Zakah::Calculator.net(Zakah::NetWealth.new(user).on(Date.current), rules: @islamweb)
 
     comparison = Zakah::Calculator.compare(net: net.net, nisab: Zakah::Nisab.new(user).on(Date.current))
 
+    assert_equal usd(0), net.net.amount
     assert_equal :incomplete, comparison.status
     assert_equal [ Zakah::Gap::NOT_BUILT ], comparison.gaps
   end

@@ -29,7 +29,12 @@ class Zakah::Madhabs::Islamweb
       # against en/516292, so it is left for review.
       special_occasion_jewelry: ruling(:review, "en/89106"),
       pension: ruling(:review, "en/381421", "en/83679", "en/338818", "en/88934"),
-      crypto: ruling(:review, "en/525448", "ar/441481")
+      crypto: ruling(:review, "en/525448", "ar/441481"),
+      # Goods a person bought to resell, outside a business: combined with cash
+      # (ar/331138), with the intention test of en/344731 applied by analogy.
+      trade_goods: ruling(:market_value, "ar/331138", "en/344731"),
+      # Art, collectibles and other personal items have no sourced ruling yet.
+      other_asset: ruling(:review)
     }
   end
 

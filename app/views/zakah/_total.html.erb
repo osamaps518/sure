@@ -1,4 +1,12 @@
 <%# locals: (breakdown:, rules:) %>
-<%= render "zakah/step", key: "total", number: 2, title: t("zakah.total.title"), sources: rules.combine_for_nisab.sources do %>
-  <%= render "zakah/gaps", gaps: ([ Zakah::Gap::NOT_BUILT ] + breakdown.gaps).uniq %>
+<%# Step 2: one total for everything counted. Earned interest is already out of it and shown apart, to give away. %>
+<%= render "zakah/step", key: "total", number: 2, title: t("zakah.total.title"),
+           sources: rules.combine_for_nisab.sources + rules.earned_interest.sources do %>
+  <dl class="space-y-2 text-sm">
+    <%= render DS::DetailRow.new(label: t("zakah.total.zakatable_total"), value: zakah_money(breakdown.zakatable_total),
+                                 value_class: "privacy-sensitive", data: { zakah_figure: "zakatable_total" }) %>
+    <%= render DS::DetailRow.new(label: t("zakah.total.earned_interest"), value: zakah_money(breakdown.earned_interest),
+                                 value_class: "privacy-sensitive", data: { zakah_figure: "earned_interest" }) %>
+  </dl>
+  <p class="text-xs text-secondary"><%= t("zakah.total.earned_interest_note") %></p>
 <% end %>

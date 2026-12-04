@@ -1,5 +1,20 @@
 <%# locals: (breakdown:, rules:) %>
+<%# Step 1: each asset and how it counts. Overdrawn accounts are debts, so they show in step 3. %>
 <%= render "zakah/step", key: "assets", number: 1, title: t("zakah.assets.title"), sources: rules.combine_for_nisab.sources do %>
-  <%= render "zakah/gaps", gaps: ([ Zakah::Gap::NOT_BUILT ] + breakdown.gaps).uniq %>
+  <% lines = breakdown.lines.reject { |line| line.role == :debt } %>
+  <% if lines.empty? %>
+    <p class="text-sm text-secondary"><%= t("zakah.assets.empty") %></p>
+  <% else %>
+    <dl class="space-y-3 text-sm">
+      <% lines.each do |line| %>
+        <%= render "zakah/line", name: line.account.name,
+                   amount: line.role == :exempt ? line.exempt_value : line.value,
+                   notes: [ zakah_line_note(line),
+                            (t("zakah.assets.interest_taken_out", amount: format_money(line.interest)) if line.interest&.positive?) ],
+                   sources: line.ruling_key ? rules.assets.fetch(line.ruling_key).sources : [] %>
+      <% end %>
+    </dl>
+  <% end %>
+  <%= render "zakah/gaps", gaps: lines.flat_map(&:gaps) %>
   <%= render DS::Link.new(text: t("zakah.assets.open_form"), href: edit_zakah_accounts_path, variant: :secondary, frame: :modal) %>
 <% end %>

@@ -1,9 +1,28 @@
 ---
 en:
   zakah:
+    debt_offsets:
+      personal_need: Personal need (your home, a car you need)
+      surplus: Surplus
     debts:
+      deducted: Deducted
       edit:
-        description: Tagging your debts isn't built yet. Saving changes nothing.
+        choose_offset: Choose…
+        description: Turn on the debts that are yours. Due and deferred debts count alike.
+        interest_owed: Interest included in this debt (%{currency})
+        interest_owed_help: Interest you owe isn't deducted.
+        liabilities: Your debts
+        no_liabilities: You have no debt accounts.
+        no_offset_assets: None of the accounts you turned on hold non-zakatable value.
+        offset_assets: Assets that aren't zakatable
+        offset_help: Debts are set against surplus assets first, and only what's left is deducted. They're never set against your home or a car you need.
         title: Your debts
+      eligible_debt: Debts
+      interest_not_deducted: "%{amount} of interest isn't deducted"
+      net: Net zakatable wealth
       open_form: Review your debts
+      overdrawn: An overdrawn account is money you owe
+      surplus_assets: Surplus assets set against them
       title: Debts
+      update:
+        saved: Your debts are saved.

@@ -68,22 +68,73 @@ class Zakah::DebtsControllerTest < ActionDispatch::IntegrationTest
     assert_select "dialog form[action=?]", zakah_debts_path
   end
 
-  test "update changes nothing and returns to the zakah page" do
+  test "edit lists liabilities, and only ticked assets that can hold non-zakatable value" do
     set_preferences("preview_features_enabled" => true, "zakah_enabled" => true)
-    setting = ZakahSetting.create!(user: @user, hawl_start_on: Date.new(2026, 1, 1))
-    row = ZakahAccountSetting.create!(user: @user, account: accounts(:depository), included: false)
+    ZakahAccountSetting.create!(user: @user, account: accounts(:property), included: true, asset_kind: "not_for_resale")
+    ZakahAccountSetting.create!(user: @user, account: accounts(:vehicle), included: false)
+    ZakahAccountSetting.create!(user: @user, account: accounts(:depository), included: true)
+    ZakahAccountSetting.create!(user: @user, account: accounts(:investment), included: true, asset_kind: "long_term_fixed")
 
-    assert_no_difference([ "ZakahSetting.count", "ZakahAccountSetting.count" ]) do
-      patch zakah_debts_path, params: { zakah_setting: { hawl_start_on: "2025-01-01" },
-                                           zakah_account_setting: { included: true } }
-    end
+    get edit_zakah_debts_path
+
+    assert_response :success
+    loan = accounts(:loan)
+    assert_select "[data-zakah-account=?] input[type=checkbox][name=?]", loan.id, "accounts[#{loan.id}][included]"
+    assert_select "[data-zakah-account=?] input[name=?]", loan.id, "accounts[#{loan.id}][interest_amount]"
+    assert_select "select[name=?]", "accounts[#{accounts(:property).id}][debt_offset]"
+    assert_select "select[name=?]", "accounts[#{accounts(:investment).id}][debt_offset]"
+    assert_select "[data-zakah-account=?]", accounts(:vehicle).id, count: 0
+    assert_select "[data-zakah-account=?]", accounts(:depository).id, count: 0
+  end
+
+  test "update saves included and interest owed for liabilities, and debt_offset for ticked assets" do
+    set_preferences("preview_features_enabled" => true, "zakah_enabled" => true)
+    ZakahAccountSetting.create!(user: @user, account: accounts(:property), included: true, asset_kind: "not_for_resale")
+
+    patch zakah_debts_path, params: { accounts: {
+      accounts(:loan).id => { included: "1", interest_amount: "300" },
+      accounts(:property).id => { debt_offset: "surplus" }
+    } }
 
     assert_redirected_to zakah_path
-    setting.reload
-    row.reload
-    assert_equal Date.new(2026, 1, 1), setting.hawl_start_on
-    assert_equal "islamweb", setting.madhab
-    assert_equal false, row.included
+    assert_equal I18n.t("zakah.debts.update.saved"), flash[:notice]
+    loan = ZakahAccountSetting.find_by!(user: @user, account: accounts(:loan))
+    assert loan.included
+    assert_equal BigDecimal("300"), loan.interest_amount
+    assert_equal "surplus", ZakahAccountSetting.find_by!(user: @user, account: accounts(:property)).debt_offset
+  end
+
+  test "update never ticks an asset nor changes its kind" do
+    set_preferences("preview_features_enabled" => true, "zakah_enabled" => true)
+    property = ZakahAccountSetting.create!(user: @user, account: accounts(:property), included: true, asset_kind: "not_for_resale")
+
+    patch zakah_debts_path, params: { accounts: {
+      accounts(:property).id => { asset_kind: "for_resale", included: "0", debt_offset: "personal_need" },
+      accounts(:depository).id => { included: "1", debt_offset: "surplus" },
+      accounts(:loan).id => { debt_offset: "surplus" }
+    } }
+
+    property.reload
+    assert property.included
+    assert_equal "not_for_resale", property.asset_kind
+    assert_equal "personal_need", property.debt_offset
+    assert_not ZakahAccountSetting.exists?(user: @user, account: accounts(:depository)),
+               "a depository is zakatable and never offered as surplus"
+    assert_nil ZakahAccountSetting.find_by(user: @user, account: accounts(:loan))&.debt_offset
+  end
+
+  test "an invalid answer saves nothing and re-renders the form" do
+    set_preferences("preview_features_enabled" => true, "zakah_enabled" => true)
+    ZakahAccountSetting.create!(user: @user, account: accounts(:property), included: true, asset_kind: "not_for_resale")
+
+    patch zakah_debts_path, params: { accounts: {
+      accounts(:loan).id => { included: "1", interest_amount: "-5" },
+      accounts(:property).id => { debt_offset: "surplus" }
+    } }
+
+    assert_response :unprocessable_entity
+    assert_not ZakahAccountSetting.exists?(user: @user, account: accounts(:loan))
+    assert_nil ZakahAccountSetting.find_by!(user: @user, account: accounts(:property)).debt_offset
   end
 
   private

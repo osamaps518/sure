@@ -26,6 +26,26 @@ class ZakahAccountSetting < ApplicationRecord
   # Not `included`: a class method by that name would override Module#included.
   scope :counted, -> { where(included: true) }
 
+  # Saves one form's answers, { account_id => { column => value } }. Writes
+  # only `columns`, and only for `accounts` (the caller narrows them to what
+  # the user can open and the form shows), so a forged id or column is
+  # ignored. Blank values clear the column. All or nothing.
+  def self.save_answers!(user:, accounts:, answers:, columns:)
+    by_id = accounts.index_by { |account| account.id.to_s }
+    columns = columns.map(&:to_s)
+
+    transaction do
+      answers.to_h.each do |account_id, values|
+        account = by_id[account_id.to_s] or next
+        attributes = values.to_h.stringify_keys.slice(*columns).transform_values(&:presence)
+        next if attributes.empty?
+
+        attributes["included"] ||= false if attributes.key?("included")
+        find_or_initialize_by(user: user, account: account).update!(attributes)
+      end
+    end
+  end
+
   private
     def account_accessible_by_user
       return if user.nil? || account.nil?

@@ -1,6 +1,9 @@
 require "test_helper"
 
 class ZakahControllerTest < ActionDispatch::IntegrationTest
+  include BalanceTestHelper
+  include ZakahTestHelper
+
   setup do
     @user = users(:family_admin)
     sign_in @user
@@ -43,12 +46,45 @@ class ZakahControllerTest < ActionDispatch::IntegrationTest
     assert_select "h1", text: I18n.t("zakah.show.title")
     assert_select "header span[title=?]", I18n.t("shared.preview")
     assert_equal %w[assets total debts nisab hawl result], css_select("[data-zakah-step]").map { |step| step["data-zakah-step"] }
-    assert_select "[data-zakah-step]", text: /#{Regexp.escape(I18n.t("zakah.gaps.not_built"))}/, count: 6
+    not_built = /#{Regexp.escape(I18n.t("zakah.gaps.not_built"))}/
+    %w[nisab hawl result].each { |step| assert_select "[data-zakah-step=?]", step, text: not_built }
+    %w[assets total debts].each { |step| assert_select "[data-zakah-step=?]", step, text: not_built, count: 0 }
     [ edit_zakah_accounts_path, edit_zakah_debts_path, edit_zakah_hawl_path ].each do |path|
       assert_select "a[href=?][data-turbo-frame=modal]", path
     end
     assert_select "[data-zakah-step=debts] a[href=?][target=_blank]", "https://www.islamweb.net/ar/fatwa/119873/"
     assert_select "[data-zakah-step=total] a[href=?]", "https://www.islamweb.net/en/fatwa/401332/"
+  end
+
+  test "steps 1 to 3 show each account, the total without interest, and the debts after surplus" do
+    set_preferences("preview_features_enabled" => true, "zakah_enabled" => true)
+    include_account!(@user, accounts(:depository), interest_amount: 100)
+    include_account!(@user, accounts(:property), asset_kind: "not_for_resale", debt_offset: "surplus")
+    include_account!(@user, accounts(:loan))
+    include_account!(@user, accounts(:crypto))
+    today = Date.current
+    { depository: 10_000, property: 3_000, loan: 5_000, crypto: 700 }.each do |name, balance|
+      account = accounts(name)
+      account.balances.where(date: ..today).delete_all
+      create_balance(account: account, date: today, balance: balance)
+    end
+
+    get zakah_path
+
+    assert_response :success
+    assert_select "[data-zakah-step=assets]" do
+      assert_select "dt", text: accounts(:depository).name
+      assert_select "dd", text: /#{Regexp.escape(I18n.t("zakah.roles.review", ruling: I18n.t("zakah.rulings.crypto")))}/
+      assert_select "a[href=?][target=_blank]", "https://www.islamweb.net/en/fatwa/525448/"
+      assert_select "li", text: I18n.t("zakah.gaps.needs_review", subject: accounts(:crypto).name)
+    end
+    assert_select "[data-zakah-step=total] [data-zakah-figure=zakatable_total] dd", text: I18n.t("zakah.unknown_amount")
+    assert_select "[data-zakah-step=total] [data-zakah-figure=earned_interest] dd", text: "$100.00"
+    assert_select "[data-zakah-step=debts]" do
+      assert_select "dt", text: accounts(:loan).name
+      assert_select "[data-zakah-figure=eligible_debt] dd", text: "$5,000.00"
+      assert_select "[data-zakah-figure=surplus_assets] dd", text: "$3,000.00"
+    end
   end
 
   test "reading the page creates no zakah setting" do

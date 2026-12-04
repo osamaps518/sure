@@ -1,5 +1,28 @@
 <%# locals: (breakdown:, net:, rules:) %>
+<%# Step 3: debts, the surplus set against them, and the amount deducted. %>
 <%= render "zakah/step", key: "debts", number: 3, title: t("zakah.debts.title"), sources: rules.debts.sources do %>
-  <%= render "zakah/gaps", gaps: ([ Zakah::Gap::NOT_BUILT ] + net.net.gaps).uniq %>
+  <% debts = breakdown.lines.select { |line| line.role == :debt } %>
+  <% if debts.any? %>
+    <dl class="space-y-3 text-sm">
+      <% debts.each do |line| %>
+        <%= render "zakah/line", name: line.account.name, amount: line.value,
+                   notes: [ (t("zakah.debts.overdrawn") unless line.ruling_key == :debt),
+                            (t("zakah.debts.interest_not_deducted", amount: format_money(line.interest)) if line.interest&.positive?) ] %>
+      <% end %>
+    </dl>
+  <% end %>
+
+  <dl class="space-y-2 border-t border-primary pt-3 text-sm">
+    <%= render DS::DetailRow.new(label: t("zakah.debts.eligible_debt"), value: zakah_money(breakdown.eligible_debt),
+                                 value_class: "privacy-sensitive", data: { zakah_figure: "eligible_debt" }) %>
+    <%= render DS::DetailRow.new(label: t("zakah.debts.surplus_assets"), value: zakah_money(breakdown.surplus_assets),
+                                 value_class: "privacy-sensitive", data: { zakah_figure: "surplus_assets" }) %>
+    <%= render DS::DetailRow.new(label: t("zakah.debts.deducted"), value: zakah_money(net.deductible.amount),
+                                 value_class: "privacy-sensitive", data: { zakah_figure: "deducted" }) %>
+    <%= render DS::DetailRow.new(label: t("zakah.debts.net"), value: zakah_money(net.net.amount),
+                                 value_class: "privacy-sensitive", data: { zakah_figure: "net" }) %>
+  </dl>
+
+  <%= render "zakah/gaps", gaps: debts.flat_map(&:gaps) + breakdown.gaps.select { |gap| gap.reason == :debt_offset_missing } %>
   <%= render DS::Link.new(text: t("zakah.debts.open_form"), href: edit_zakah_debts_path, variant: :secondary, frame: :modal) %>
 <% end %>

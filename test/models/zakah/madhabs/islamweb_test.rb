@@ -16,9 +16,17 @@ class Zakah::Madhabs::IslamwebTest < ActiveSupport::TestCase
       { depository: :full_balance, savings_gold: :pure_gold_weight, trading: :market_value,
         long_term_fixed: :cash_only, mutual_fund: :market_value, for_resale: :market_value,
         not_for_resale: :exempt, vehicle: :exempt, worn_jewelry: :exempt,
-        special_occasion_jewelry: :review, pension: :review, crypto: :review },
+        special_occasion_jewelry: :review, pension: :review, crypto: :review,
+        trade_goods: :market_value, other_asset: :review },
       @islamweb.assets.transform_values(&:value)
     )
+  end
+
+  test "a ruling with no source is only ever :review" do
+    unsourced = @islamweb.assets.select { |_, ruling| ruling.sources.empty? }
+
+    assert_equal [ :other_asset ], unsourced.keys
+    assert unsourced.values.all? { |ruling| ruling.value == :review }
   end
 
   test "every ruling cites its exact sources" do
@@ -45,6 +53,8 @@ class Zakah::Madhabs::IslamwebTest < ActiveSupport::TestCase
         "https://www.islamweb.net/en/fatwa/338818/", "https://www.islamweb.net/en/fatwa/88934/"
       ],
       "assets.crypto" => [ "https://www.islamweb.net/en/fatwa/525448/", "https://www.islamweb.net/ar/fatwa/441481/" ],
+      "assets.trade_goods" => [ "https://www.islamweb.net/ar/fatwa/331138/", "https://www.islamweb.net/en/fatwa/344731/" ],
+      "assets.other_asset" => [],
       "earned_interest" => [ "https://www.islamweb.net/en/fatwa/89755/" ],
       "debts" => [
         "https://www.islamweb.net/en/fatwa/298531/", "https://www.islamweb.net/en/fatwa/116828/",

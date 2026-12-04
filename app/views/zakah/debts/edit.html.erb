@@ -2,7 +2,38 @@
   <% dialog.with_header(title: t(".title"), subtitle: t(".description")) %>
   <% dialog.with_body do %>
     <%= styled_form_with url: zakah_debts_path, method: :patch, data: { turbo_frame: :_top } do %>
-      <div class="flex justify-end gap-2">
+      <div class="space-y-4">
+        <h3 class="text-sm font-medium text-primary"><%= t(".liabilities") %></h3>
+        <% if @liabilities.empty? %>
+          <p class="text-sm text-secondary"><%= t(".no_liabilities") %></p>
+        <% end %>
+        <% @liabilities.each do |account| %>
+          <%= fields_for "accounts[#{account.id}]", @settings[account.id] || ZakahAccountSetting.new(account: account), builder: StyledFormBuilder do |fields| %>
+            <%= render DS::Card.new(class: "gap-3", data: { zakah_account: account.id }) do %>
+              <%= render "zakah/account_toggle", fields: fields, account: account, detail: format_money(account.balance_money) %>
+              <%= fields.number_field :interest_amount, min: 0, step: "any",
+                                      label: t(".interest_owed", currency: account.currency),
+                                      help_text: t(".interest_owed_help") %>
+            <% end %>
+          <% end %>
+        <% end %>
+
+        <h3 class="text-sm font-medium text-primary"><%= t(".offset_assets") %></h3>
+        <p class="text-xs text-secondary"><%= t(".offset_help") %></p>
+        <% if @offset_assets.empty? %>
+          <p class="text-sm text-secondary"><%= t(".no_offset_assets") %></p>
+        <% end %>
+        <% @offset_assets.each do |account| %>
+          <%= fields_for "accounts[#{account.id}]", @settings[account.id], builder: StyledFormBuilder do |fields| %>
+            <div data-zakah-account="<%= account.id %>">
+              <%= fields.select :debt_offset, ZakahAccountSetting::DEBT_OFFSETS.map { |offset| [ t("zakah.debt_offsets.#{offset}"), offset ] },
+                                { include_blank: t(".choose_offset"), label: account.name } %>
+            </div>
+          <% end %>
+        <% end %>
+      </div>
+
+      <div class="mt-4 flex justify-end gap-2">
         <%= render DS::Button.new(text: t("shared.cancel"), type: :button, variant: :secondary, data: { action: "DS--dialog#close" }) %>
         <%= render DS::Button.new(text: t("zakah.save"), type: :submit) %>
       </div>
