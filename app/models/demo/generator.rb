@@ -417,7 +417,7 @@ class Demo::Generator
       accessible = user.accessible_accounts
       answers = [ @chase_checking, @ally_checking, @marcus_savings, @eu_checking ].index_with { { included: true } }
       answers.merge!(
-        @marcus_savings => { included: true, interest_amount: 180 },
+        @marcus_savings => { included: true },
         @schwab_brokerage => { included: true, asset_kind: "trading" },
         @uk_isa => { included: true, asset_kind: "mutual_fund" },
         @home => { included: false, asset_kind: "not_for_resale", debt_offset: "personal_need" },
