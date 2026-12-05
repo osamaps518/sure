@@ -139,18 +139,6 @@ module ZakahHelper
 
   def zakah_custom_madhab_name(setting) = setting.custom_madhab_name || t("zakah.madhabs.default_custom_name")
 
-  # The picker's choices; the user's own rules appear once they have any.
-  def zakah_madhab_items(setting)
-    items = Zakah::Madhab.keys.map do |key|
-      label = key == ZakahSetting.column_defaults.fetch("madhab") ? t("zakah.madhabs.default_option", name: zakah_madhab_name(key)) : zakah_madhab_name(key)
-      { value: key, label: label }
-    end
-    if setting.custom_rules.present? || setting.madhab == Zakah::Madhab::CUSTOM
-      items << { value: Zakah::Madhab::CUSTOM, label: zakah_custom_madhab_name(setting) }
-    end
-    items
-  end
-
   # One line under a card when the rules followed differ from the default
   # madhab's on a rule (worn_jewelry, debt_method or hawl_break): what the rule
   # is, whose view it is, and its sources.
