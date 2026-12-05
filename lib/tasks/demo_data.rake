@@ -49,6 +49,15 @@ namespace :demo_data do
     puts "🎉 Demo data ready in #{elapsed.round(2)}s"
   end
 
+  desc "Load Zakah demo scenario families"
+  task zakah: :environment do
+    seed = ENV.fetch("SEED", Random.new_seed)
+    skip_clear = ENV.fetch("SKIP_CLEAR", "1") == "1"
+    puts "🚀 Loading Zakah demo data (seed=#{seed})#{skip_clear ? ' (preserving existing data)' : ' (clearing existing data)'}…"
+
+    Demo::Generator.new(seed: seed).generate_zakah_scenarios!(skip_clear: skip_clear)
+  end
+
   # ---------------------------------------------------------------------------
   # Validation helpers
   # ---------------------------------------------------------------------------

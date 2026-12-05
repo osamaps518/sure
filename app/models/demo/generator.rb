@@ -4,6 +4,20 @@ class Demo::Generator
   # Alias the canonical sentinel from Subscription so callers that already
   # reference Demo::Generator::DEMO_STRIPE_SUBSCRIPTION_ID keep working.
   DEMO_STRIPE_SUBSCRIPTION_ID = Subscription::DEMO_STRIPE_ID
+  DEMO_CURRENCY = "USD"
+  DEMO_TIME_ZONE = "America/New_York"
+
+  ZAKAH_SCENARIOS = {
+    "at-nisab" => "At nisab",
+    "one-cent-below" => "One cent below",
+    "debts-exceed-assets" => "Debts exceed assets",
+    "debt-composition" => "Debt composition",
+    "pending" => "Pending",
+    "day-30" => "Day 30 and older start",
+    "account-opened-later" => "Account opened later",
+    "confirmed-start-resets" => "Confirmed start resets",
+    "found-start" => "Found start"
+  }.freeze
 
   # Organic Maps' published donation addresses (organicmaps.app/donate): real,
   # public and modest. Every sync re-reads a wallet from its chain, so a made-up
@@ -116,31 +130,64 @@ class Demo::Generator
       puts "👥 Creating demo family..."
       family = create_family_and_users!("Demo Family", email, onboarded: true, subscribed: true)
 
-      puts "📊 Creating realistic financial data..."
-      create_realistic_categories!(family)
-      create_realistic_accounts!(family)
-      create_realistic_transactions!(family)
-      # Auto-fill current-month budget based on recent spending averages
-      generate_budget_auto_fill!(family)
+      Time.use_zone(family.resolved_time_zone) do
+        puts "📊 Creating realistic financial data..."
+        create_realistic_categories!(family)
+        create_realistic_accounts!(family)
 
-      puts "📏 Creating sample rules..."
-      create_sample_rules!(family)
+        puts "🌙 Setting up Zakah..."
+        today = Date.current
+        create_zakah_settings!(family)
+        seed_default_zakah_history!(today)
+        seed_zakah_metal_prices!(family.primary_currency_code, Zakah::PriceHistory.recent_start(today)..today)
+        seed_default_zakah_fx!(today)
 
-      puts "🎯 Seeding goals..."
-      generate_goals!(family)
+        create_realistic_transactions!(family)
+        # Auto-fill current-month budget based on recent spending averages
+        generate_budget_auto_fill!(family)
 
-      puts "🌙 Setting up Zakah..."
-      create_zakah_settings!(family)
+        puts "📏 Creating sample rules..."
+        create_sample_rules!(family)
 
-      # Only the demo family: every family with these wallets reads the same
-      # addresses from the public explorers on each sync.
-      puts "👛 Linking public on-chain wallets..."
-      link_onchain_demo_wallets!(family)
+        puts "🎯 Seeding goals..."
+        generate_goals!(family)
 
-      puts "🔑 Creating monitoring API key..."
-      create_monitoring_api_key!(family)
+        # Only the demo family: every family with these wallets reads the same
+        # addresses from the public explorers on each sync.
+        puts "👛 Linking public on-chain wallets..."
+        link_onchain_demo_wallets!(family)
 
-      puts "✅ Realistic demo data loaded successfully!"
+        puts "🔑 Creating monitoring API key..."
+        create_monitoring_api_key!(family)
+
+        puts "✅ Realistic demo data loaded successfully!"
+      end
+    end
+  end
+
+  def generate_zakah_scenarios!(skip_clear: true)
+    with_timing(__method__) do
+      clear_all_data! unless skip_clear
+
+      scenarios = ZAKAH_SCENARIOS.reject do |slug, name|
+        existing_zakah_scenario?("Zakah: #{name}", zakah_scenario_email(slug))
+      end
+
+      Time.use_zone(DEMO_TIME_ZONE) do
+        today = Date.current
+        seed_zakah_metal_prices!(DEMO_CURRENCY, Zakah::PriceHistory.recent_start(today)..today)
+        scenarios.each do |slug, name|
+          email = zakah_scenario_email(slug)
+          Family.transaction(requires_new: true) do
+            family = create_family_and_users!("Zakah: #{name}", email, onboarded: true, subscribed: true)
+            user = family.users.find_by!(email: email)
+            enable_demo_zakah!(user)
+            create_zakah_scenario!(user, slug, today)
+            sync_family_accounts!(family, strict: true)
+          end
+          puts "  → Zakah: #{name} (#{email})"
+        end
+      end
     end
   end
 
@@ -189,10 +236,10 @@ class Demo::Generator
     def create_family_and_users!(family_name, email, onboarded:, subscribed:)
       family = Family.create!(
         name: family_name,
-        currency: "USD",
+        currency: DEMO_CURRENCY,
         locale: "en",
         country: "US",
-        timezone: "America/New_York",
+        timezone: DEMO_TIME_ZONE,
         date_format: "%m-%d-%Y"
       )
 
@@ -338,7 +385,7 @@ class Demo::Generator
       @chase_sapphire = family.accounts.create!(accountable: CreditCard.new, name: "Chase Sapphire Reserve", balance: 0, currency: "USD")
 
       # Investment accounts (USD + GBP)
-      @vanguard_401k     = family.accounts.create!(accountable: Investment.new, name: "Vanguard 401(k)", balance: 0, currency: "USD")
+      @vanguard_401k     = family.accounts.create!(accountable: Investment.new(subtype: "401k"), name: "Vanguard 401(k)", balance: 0, currency: "USD")
       @schwab_brokerage  = family.accounts.create!(accountable: Investment.new, name: "Charles Schwab Brokerage", balance: 0, currency: "USD")
       @fidelity_roth_ira = family.accounts.create!(accountable: Investment.new, name: "Fidelity Roth IRA", balance: 0, currency: "USD")
       @hsa_investment    = family.accounts.create!(accountable: Investment.new, name: "Fidelity HSA Investment", balance: 0, currency: "USD")
@@ -405,24 +452,24 @@ class Demo::Generator
     # shows the surplus-first debt rule: the second car is surplus.
     def create_zakah_settings!(family)
       user = family.users.find_by!(role: "admin")
-      user.update!(preferences: user.preferences.to_h.merge("zakah_enabled" => true))
+      enable_demo_zakah!(user)
 
       # Just past one Hijri year (about 354 days), so the demo hawl is complete.
       ZakahSetting.find_or_create_by!(user: user) do |setting|
         setting.madhab = "islamweb"
-        setting.hawl_start_on = 360.days.ago.to_date
+        setting.hawl_start_on = Date.current - 360
         setting.hawl_confirmed_at = Time.current
       end
 
       accessible = user.accessible_accounts
       answers = [ @chase_checking, @ally_checking, @marcus_savings, @eu_checking ].index_with { { included: true } }
       answers.merge!(
-        @marcus_savings => { included: true },
         @schwab_brokerage => { included: true, asset_kind: "trading" },
         @uk_isa => { included: true, asset_kind: "mutual_fund" },
-        @home => { included: false, asset_kind: "not_for_resale", debt_offset: "personal_need" },
-        @honda_accord => { included: false, debt_offset: "personal_need" },
-        @tesla_model3 => { included: false, debt_offset: "surplus" }
+        @home => { included: true, asset_kind: "not_for_resale", debt_offset: "personal_need" },
+        @honda_accord => { included: true, debt_offset: "personal_need" },
+        @tesla_model3 => { included: true, debt_offset: "surplus" },
+        @car_loan => { included: true }
       )
 
       accessible_ids = accessible.ids
@@ -431,6 +478,169 @@ class Demo::Generator
 
         ZakahAccountSetting.find_or_initialize_by(user: user, account: account).update!(attributes)
       end
+    end
+
+    def enable_demo_zakah!(user)
+      user.update!(preferences: user.preferences.to_h.merge("zakah_enabled" => true))
+    end
+
+    def seed_default_zakah_history!(today)
+      # The snapshot has today's values. The hawl needs values before its start too.
+      { @home => 340_000, @honda_accord => 19_000, @tesla_model3 => 5_000 }.each do |account, balance|
+        create_demo_valuation!(account, today - 1.year, balance, :opening_anchor) if account
+      end
+    end
+
+    def seed_zakah_metal_prices!(currency, dates)
+      # Per-gram prices yield exact cents at the ruling's gram weights. Store
+      # their per-troy-ounce equivalents, as Zakah::MetalPrice expects.
+      prices_per_gram = { "XAU" => BigDecimal("115"), "XAG" => BigDecimal("1.10") }
+      rows = prices_per_gram.flat_map do |from, price|
+        rate = price * Zakah::MetalPrice::TROY_OUNCE_GRAMS
+        dates.map { |date| { from_currency: from, to_currency: currency, date: date, rate: rate } }
+      end
+      insert_demo_rates!(rows)
+    end
+
+    def seed_default_zakah_fx!(today)
+      # The ISA can use USD prices for the security its GBP trades share with
+      # the US investments. Supply both GBP directions from the first trades.
+      fx = {
+        [ "EUR", "USD" ] => [ Zakah::PriceHistory.recent_start(today), BigDecimal("1.08") ],
+        [ "GBP", "USD" ] => [ (today - 3.years).beginning_of_month, BigDecimal("1.25") ],
+        [ "USD", "GBP" ] => [ (today - 3.years).beginning_of_month, BigDecimal("0.80") ]
+      }
+      rows = fx.flat_map do |(from, to), (start_on, rate)|
+        dates = start_on..today
+        dates.map { |date| { from_currency: from, to_currency: to, date: date, rate: rate } }
+      end
+      insert_demo_rates!(rows)
+    end
+
+    def insert_demo_rates!(rows)
+      ExchangeRate.insert_all(rows, unique_by: :index_exchange_rates_on_base_converted_date_unique, returning: false)
+    end
+
+    def zakah_scenario_email(slug) = "zakah-#{slug}@example.com"
+
+    def existing_zakah_scenario?(name, email)
+      admin, partner = User.where(email: [ email, "partner_#{email}" ]).index_by(&:email).values_at(email, "partner_#{email}")
+      return false unless admin || partner
+
+      if admin&.family&.name == name && admin.admin? && partner&.member? && partner.family_id == admin.family_id &&
+         admin.family.subscription&.synthetic? && admin.zakah_setting &&
+         ZakahAccountSetting.accessible_for(admin).counted.exists?
+        puts "  → Keeping existing #{name} (#{email})"
+        return true
+      end
+
+      raise "Cannot create #{name}: #{email} or partner_#{email} is already in use"
+    end
+
+    def create_zakah_scenario!(user, slug, today)
+      start_on = today - 360
+      case slug
+      when "at-nisab", "one-cent-below"
+        create_zakah_nisab_scenario!(user, today, below: slug == "one-cent-below")
+      when "debts-exceed-assets"
+        start_on = today - 30
+        user.create_zakah_setting!
+        create_zakah_demo_account!(user, "Savings", Depository.new(subtype: "savings"), start_on, 500)
+        create_zakah_demo_account!(user, "Credit card", CreditCard.new, start_on, 1_500)
+      when "debt-composition"
+        confirm_demo_hawl!(user, start_on)
+        create_zakah_demo_account!(user, "Savings", Depository.new(subtype: "savings"), start_on, 20_000)
+        create_zakah_demo_account!(user, "Home", Property.new, start_on, 300_000, asset_kind: "not_for_resale", debt_offset: "personal_need")
+        create_zakah_demo_account!(user, "Surplus car", Vehicle.new, start_on, 8_000, debt_offset: "surplus")
+        create_zakah_demo_account!(user, "Car loan", Loan.new(subtype: "auto"), start_on, 10_000)
+        create_zakah_demo_account!(user, "Credit card", CreditCard.new, start_on, 1_500)
+        create_zakah_demo_account!(user, "Overdrawn checking", Depository.new(subtype: "checking"), start_on, -500)
+      when "pending"
+        start_on = today - 30
+        confirm_demo_hawl!(user, start_on)
+        create_zakah_demo_account!(user, "Savings", Depository.new(subtype: "savings"), start_on, 20_000)
+      when "day-30"
+        start_on = Date.new(2024, 4, 9)
+        confirm_demo_hawl!(user, start_on)
+        anniversary = Zakah::Hawl.new(user).saved_anniversary_on
+        seed_zakah_metal_prices!(user.family.primary_currency_code, start_on..anniversary)
+        create_zakah_demo_account!(user, "Savings", Depository.new(subtype: "savings"), start_on, 20_000, changes: { anniversary + 1 => 25_000 })
+      when "account-opened-later"
+        confirm_demo_hawl!(user, start_on)
+        create_zakah_demo_account!(user, "Savings", Depository.new(subtype: "savings"), start_on, 20_000)
+        opened_on = today - 180
+        # The opening anchor is a recorded zero, so days before it are known zero.
+        create_zakah_demo_account!(user, "Later checking", Depository.new(subtype: "checking"), opened_on, 0, changes: { opened_on + 1 => 2_000 })
+      when "confirmed-start-resets"
+        start_on = today - 180
+        confirm_demo_hawl!(user, start_on)
+        create_zakah_demo_account!(user, "Savings", Depository.new(subtype: "savings"), start_on, 20_000,
+                                  changes: { today - 60 => 0, today - 30 => 20_000 })
+      when "found-start"
+        start_on = today - 30
+        user.create_zakah_setting!
+        create_zakah_demo_account!(user, "Savings", Depository.new(subtype: "savings"), start_on - 1, 0, changes: { start_on => 20_000 })
+      end
+    end
+
+    def create_zakah_nisab_scenario!(user, today, below:)
+      start_on, anniversary, threshold = demo_nisab_anniversary(user, today)
+      confirm_demo_hawl!(user, start_on)
+      seed_zakah_metal_prices!(user.family.primary_currency_code, start_on..anniversary)
+      amounts = Zakah::Nisab.new(user).between(start_on, anniversary - 1).values.map { |value| value.threshold.amount }
+      opening_balance = [ amounts.max.ceil(2), threshold.amount ].max
+      balance_on_anniversary = below ? threshold.amount - BigDecimal("0.01") : threshold.amount
+      changes = { anniversary => balance_on_anniversary }
+      changes[today] = 0 if below && anniversary < today
+      create_zakah_demo_account!(user, "Savings", Depository.new(subtype: "savings"), start_on, opening_balance, changes: changes)
+    end
+
+    def demo_nisab_anniversary(user, today)
+      rules = user.zakah_setting_or_default.rules.hawl.value
+      calendar = Zakah::Calendar.for(rules.fetch(:calendar))
+      earliest_start = [ calendar.first_on, Entry.min_supported_date + 1 ].max
+      earliest_anniversary = calendar.anniversary(earliest_start, missing_day: rules.fetch(:missing_day))
+      through = today
+
+      # A real quote can yield fractional cents. Find the most recent usable
+      # anniversary, filling only absent quotes if the whole recent year collides.
+      while through >= earliest_anniversary
+        first = [ Zakah::PriceHistory.recent_start(through), earliest_anniversary ].max
+        seed_zakah_metal_prices!(user.family.primary_currency_code, first..through) if through < today
+        values = Zakah::Nisab.new(user).between(first, through)
+        through.downto([ first - 1.year, earliest_start ].max) do |start_on|
+          anniversary = calendar.anniversary(start_on, missing_day: rules.fetch(:missing_day))
+          threshold = values[anniversary]&.threshold
+          return [ start_on, anniversary, threshold ] if threshold && threshold.amount == threshold.amount.round(2)
+        end
+        through = first - 1
+      end
+
+      raise "No supported Zakah anniversary has a whole-cent nisab"
+    end
+
+    def confirm_demo_hawl!(user, start_on)
+      user.create_zakah_setting!(hawl_start_on: start_on, hawl_confirmed_at: Time.current)
+    end
+
+    def create_zakah_demo_account!(user, name, accountable, start_on, opening_balance, changes: {}, **answers)
+      account = user.family.accounts.create!(name: name, accountable: accountable, balance: 0, currency: user.family.primary_currency_code)
+      ZakahAccountSetting.create!(user: user, account: account, included: true, **answers)
+      create_demo_valuation!(account, start_on, opening_balance, :opening_anchor)
+
+      today = Date.current
+      changes = changes.sort.to_h
+      changes.except(today).each do |date, balance|
+        create_demo_valuation!(account, date, balance, :reconciliation)
+      end
+      create_demo_valuation!(account, today, changes.values.last || opening_balance, :current_anchor)
+    end
+
+    def create_demo_valuation!(account, date, amount, kind)
+      account.entries.create!(
+        entryable: Valuation.new(kind: kind), amount: amount, currency: account.currency, date: date,
+        name: Valuation.public_send("build_#{kind}_name", account.accountable_type)
+      )
     end
 
     def create_realistic_transactions!(family)
@@ -1133,10 +1343,13 @@ class Demo::Generator
       ])
     end
 
-    def sync_family_accounts!(family)
+    def sync_family_accounts!(family, strict: false)
       family.accounts.each do |account|
         sync = Sync.create!(syncable: account)
         sync.perform
+        if strict && !sync.reload.completed?
+          raise Sync::Error, "Could not build demo balance history for #{account.name}: #{sync.error}"
+        end
       end
     end
 
