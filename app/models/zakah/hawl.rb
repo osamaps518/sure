@@ -10,6 +10,8 @@ class Zakah::Hawl
     end
   end
 
+  Drop = Data.define(:start_on, :on, :net, :nisab)
+
   # These gaps mean account history can't verify the hawl start date.
   HISTORY_GAP_REASONS = %i[before_history no_balance_history missing_fx_rate missing_asset_kind unclassified_asset].freeze
 
@@ -59,8 +61,13 @@ class Zakah::Hawl
     breakdowns = net_wealth.between(first, today, earlier: earlier)
     thresholds = Zakah::Nisab.new(user).between(first, today, earlier: earlier)
 
+    if start_on && anniversary_on
+      reset = first_drop(start_on, [ today, anniversary_on ].min, breakdowns, thresholds)
+    end
     discovery = discover_start(first, today, breakdowns, thresholds)
-    return unconfirmed_status(discovery, today, breakdowns, thresholds) unless start_on
+    if start_on.nil? || reset
+      return unconfirmed_status(discovery, today, breakdowns, thresholds, reset: reset)
+    end
 
     confirmed_status(start_on, anniversary_on, discovery[:found_start_on], today, breakdowns, thresholds)
   end
@@ -76,13 +83,23 @@ class Zakah::Hawl
 
     def comparison_on(day, breakdowns, thresholds)
       net = Zakah::Calculator.net(breakdowns.fetch(day), rules: net_wealth.rules).net
-      Zakah::Calculator.compare(net: net, nisab: thresholds.fetch(day))
+      [ net, Zakah::Calculator.compare(net: net, nisab: thresholds.fetch(day)) ]
+    end
+
+    def first_drop(start_on, through, breakdowns, thresholds)
+      ((start_on + 1)..through).each do |day|
+        net, comparison = comparison_on(day, breakdowns, thresholds)
+        next unless comparison.status == :below_nisab
+
+        return Drop.new(start_on: start_on, on: day, net: net.amount, nisab: thresholds.fetch(day).threshold)
+      end
+      nil
     end
 
     def discover_start(first, today, breakdowns, thresholds)
       first_above = nil
       today.downto(first) do |day|
-        comparison = comparison_on(day, breakdowns, thresholds)
+        _, comparison = comparison_on(day, breakdowns, thresholds)
         case comparison.status
         when :at_or_above_nisab
           first_above = day
@@ -97,7 +114,7 @@ class Zakah::Hawl
       { since_at_least_on: first, gaps: [ Zakah::Gap.new(reason: :hawl_history_limit, on: first) ] }
     end
 
-    def unconfirmed_status(discovery, today, breakdowns, thresholds)
+    def unconfirmed_status(discovery, today, breakdowns, thresholds, reset:)
       found = discovery[:found_start_on]
       gaps = discovery.fetch(:gaps)
       if found
@@ -111,7 +128,7 @@ class Zakah::Hawl
       Status.new(found_start_on: found, confirmed_start_on: nil, anniversary_on: anniversary, complete: false,
                  anniversary_hijri: anniversary_hijri, since_at_least_on: discovery[:since_at_least_on],
                  below_nisab_today: discovery.fetch(:below_nisab_today, false), gaps: gaps,
-                 start_breakdown: start_breakdown,
+                 reset: reset, start_breakdown: start_breakdown,
                  valuation_breakdown: breakdowns.fetch(today), valuation_nisab: thresholds.fetch(today))
     end
 

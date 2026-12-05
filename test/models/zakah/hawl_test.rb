@@ -162,6 +162,163 @@ class Zakah::HawlTest < ActiveSupport::TestCase
     assert @hawl.status(Date.new(2026, 6, 17)).complete
   end
 
+  test "the first valued low resets the saved date and proposes the proven restart" do
+    start = HAWL_START_ON
+    today = start + 5
+    travel_to_family_day(@user, today)
+    setting = seed_confirmed_balances(start + 2 => 400, start + 3 => 1200)
+    saved = setting.attributes.slice("hawl_start_on", "hawl_confirmed_at")
+    seed_metal_quotes(start - 1, today)
+
+    status = @hawl.status(today)
+
+    assert_drop status, on: start + 2, net: 400
+    assert_nil status.confirmed_start_on
+    assert_nil status.confirmed_start_hijri
+    assert_equal start + 3, status.found_start_on
+    assert_equal Money.new(1200, "USD"), status.start_breakdown.zakatable_total
+    assert_equal Date.new(2026, 6, 19), status.anniversary_on
+    assert_not status.complete
+    assert_equal [ gap(:hawl_start_unconfirmed, start + 3) ], status.gaps
+    assert_equal saved, setting.reload.attributes.slice("hawl_start_on", "hawl_confirmed_at")
+  end
+
+  test "an unvalued day does not break a confirmed hawl" do
+    start = HAWL_START_ON
+    today = start + 9
+    travel_to_family_day(@user, today)
+    seed_confirmed_balances
+    seed_quotes_with_hole_after_start(today)
+
+    status = @hawl.status(today)
+
+    assert_equal start, status.confirmed_start_on
+    assert_equal HAWL_ANNIVERSARY_ON, status.anniversary_on
+    assert_not status.complete
+    assert_nil status.reset
+    assert_nil status.since_at_least_on
+    assert_empty status.gaps
+  end
+
+  test "a quote gap blocking discovery cannot hide an earlier valued low" do
+    start = HAWL_START_ON
+    today = start + 9
+    travel_to_family_day(@user, today)
+    seed_confirmed_balances(start + 2 => 400, start + 3 => 1200)
+    seed_quotes_with_hole_after_start(today)
+
+    status = @hawl.status(today)
+
+    assert_drop status, on: start + 2, net: 400
+    assert_nil status.confirmed_start_on
+    assert_lower_bound status, start + 7, [
+      gap(:hawl_day_unknown, start + 6), gap(:missing_metal_quote, start + 6, :silver)
+    ]
+  end
+
+  test "a drop after the anniversary cannot cancel the anniversary amount" do
+    today = HAWL_ANNIVERSARY_ON + 1
+    travel_to_family_day(@user, today)
+    seed_confirmed_balances(HAWL_ANNIVERSARY_ON => 20_000, today => 400)
+    seed_metal_quotes(HAWL_START_ON - 1, today)
+
+    status = @hawl.status(today)
+
+    assert_equal HAWL_START_ON, status.confirmed_start_on
+    assert_nil status.reset
+    assert status.complete
+    assert_not status.below_nisab_today
+    assert_equal HAWL_ANNIVERSARY_ON, status.anniversary_on
+    assert_500_due status
+  end
+
+  test "a low on the anniversary prevents completion" do
+    today = HAWL_ANNIVERSARY_ON
+    travel_to_family_day(@user, today)
+    seed_confirmed_balances(today => 400)
+    seed_metal_quotes(HAWL_START_ON - 1, today)
+
+    status = @hawl.status(today)
+
+    assert_drop status, on: today, net: 400
+    assert status.below_nisab_today
+    assert_not status.complete
+    assert_nil status.found_start_on
+    assert_nil status.anniversary_on
+  end
+
+  test "a low on the entered day alone does not reset it" do
+    start = HAWL_START_ON
+    today = start + 1
+    travel_to_family_day(@user, today)
+    seed_confirmed_balances(start => 400, today => 1000)
+    seed_metal_quotes(start - 1, today)
+
+    status = @hawl.status(today)
+
+    assert_equal start, status.confirmed_start_on
+    assert_nil status.reset
+    assert_nil status.found_start_on
+  end
+
+  test "a stored low in an old first year resets the confirmation despite a recent crossing" do
+    start = HAWL_START_ON
+    today = Date.new(2028, 6, 17)
+    travel_to_family_day(@user, today)
+    seed_confirmed_balances(start + 2 => 400, start + 3 => 1200, today - 3 => 400, today - 2 => 1200)
+    seed_old_and_recent_quotes(today)
+
+    status = @hawl.status(today)
+
+    assert_drop status, on: start + 2, net: 400
+    assert_equal today - 2, status.found_start_on
+    assert_nil status.confirmed_start_on
+    assert_not status.complete
+    assert_equal Money.new(1200, "USD"), status.valuation_breakdown.zakatable_total
+  end
+
+  test "an old completed hawl survives unknown days and a later low" do
+    today = Date.new(2028, 6, 17)
+    travel_to_family_day(@user, today)
+    seed_confirmed_balances(HAWL_ANNIVERSARY_ON => 20_000, today - 3 => 400, today - 2 => 1200)
+    seed_old_and_recent_quotes(today)
+
+    status = @hawl.status(today)
+
+    assert_equal HAWL_START_ON, status.confirmed_start_on
+    assert_nil status.reset
+    assert_nil status.found_start_on
+    assert status.complete
+    assert_empty status.gaps
+    assert_500_due status
+  end
+
+  test "the first-year check cannot reset on a row after today" do
+    start = HAWL_START_ON
+    today = start + 5
+    travel_to_family_day(@user, today)
+    seed_confirmed_balances(start + 6 => 400, start + 7 => 1200)
+    seed_metal_quotes(start - 1, start + 7)
+
+    status = @hawl.status(today)
+
+    assert_equal start, status.confirmed_start_on
+    assert_nil status.reset
+  end
+
+  test "the reset names the earliest low and the proposal follows the latest low" do
+    start = HAWL_START_ON
+    today = start + 7
+    travel_to_family_day(@user, today)
+    seed_confirmed_balances(start + 2 => 400, start + 3 => 1200, start + 4 => 500, start + 5 => 1000)
+    seed_metal_quotes(start - 1, today)
+
+    status = @hawl.status(today)
+
+    assert_drop status, on: start + 2, net: 400
+    assert_equal start + 5, status.found_start_on
+  end
+
   test "day 30 counts to the last day of a 29-day month" do
     confirm Date.new(2024, 4, 9) # 30 Ramadan 1445; Ramadan 1446 has 29 days
 
@@ -174,6 +331,8 @@ class Zakah::HawlTest < ActiveSupport::TestCase
   test "a start date outside the calendar is a gap, not an error" do
     start_on = Date.new(1900, 1, 1)
     confirm start_on
+    seed_checking_balances(@user, @day - 1 => 1000, @day => 400)
+    seed_metal_quotes(@day - 1, @day)
     first = Date.current - 1.year
     reader = Zakah::NetWealth.new(@user)
     actual_between = reader.method(:between)
@@ -192,7 +351,10 @@ class Zakah::HawlTest < ActiveSupport::TestCase
     assert_nil status.confirmed_start_hijri
     assert_nil status.anniversary_on
     assert_not status.complete
-    assert_includes status.gaps, outside_gap(Date.new(1900, 1, 1))
+    assert_equal Money.new(400, "USD"), status.valuation_breakdown.zakatable_total
+    assert_nil status.reset
+    assert_not status.below_nisab_today
+    assert_includes status.gaps, outside_gap(start_on)
   end
 
   test "an anniversary past the end of the calendar is a gap" do
@@ -201,6 +363,7 @@ class Zakah::HawlTest < ActiveSupport::TestCase
 
     status = @hawl.status(Date.current)
 
+    assert_nil status.reset
     assert_equal hijri(1500, 2, 6), status.confirmed_start_hijri
     assert_nil status.anniversary_on
     assert_includes status.gaps, Zakah::Gap.new(reason: :outside_calendar_range, subject: :anniversary_on)
@@ -253,6 +416,40 @@ class Zakah::HawlTest < ActiveSupport::TestCase
     def hijri(year, month, day) = Zakah::HijriDate.new(year: year, month: month, day: day)
 
     def outside_gap(date) = Zakah::Gap.new(reason: :outside_calendar_range, subject: :hawl_start_on, on: date)
+
+    def seed_confirmed_balances(extra = {})
+      start = HAWL_START_ON
+      seed_checking_balances(@user, { start - 1 => 400, start => 1000 }.merge(extra))
+      confirm(start)
+    end
+
+    def seed_quotes_with_hole_after_start(today)
+      start = HAWL_START_ON
+      seed_metal_quotes(start - 1, today, step: 1, metals: { "XAU" => 100 })
+      [ start - 1, start, start + 7 ].each { |date| seed_metal_quotes(date, metals: { "XAG" => 1 }) }
+    end
+
+    def seed_old_and_recent_quotes(today)
+      [ HAWL_START_ON, HAWL_START_ON + 2, HAWL_ANNIVERSARY_ON ].each { |date| seed_metal_quotes(date) }
+      seed_metal_quotes(today - 1.year, today)
+    end
+
+    def assert_drop(status, on:, net:)
+      assert_equal HAWL_START_ON, status.reset&.start_on
+      assert_equal on, status.reset.on
+      assert_equal Money.new(net, "USD"), status.reset.net
+      assert_equal Money.new(595, "USD"), status.reset.nisab
+    end
+
+    def assert_500_due(status)
+      rules = Zakah::Madhabs::Islamweb.new
+      net = Zakah::Calculator.net(status.valuation_breakdown, rules: rules).net
+      comparison = Zakah::Calculator.compare(net: net, nisab: status.valuation_nisab)
+      result = Zakah::Calculator.result(hawl: status, comparison: comparison, net: net, rules: rules)
+
+      assert_equal :due, result.status
+      assert_equal Money.new(500, "USD"), result.due
+    end
 
     def gap(reason, on, subject = nil) = Zakah::Gap.new(reason: reason, subject: subject, on: on)
 

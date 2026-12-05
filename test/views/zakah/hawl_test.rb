@@ -85,6 +85,25 @@ class Zakah::HawlViewTest < ActionView::TestCase
     assert_includes html, I18n.t("zakah.gaps.outside_calendar_range")
   end
 
+  test "warns about the low that resets a saved start and offers the proven restart" do
+    start = HAWL_START_ON
+    today = start + 5
+    seed_checking_balances(@user, start - 1 => 400, start => 1000, start + 2 => 400, start + 3 => 1200)
+    seed_metal_quotes(start - 1, today)
+    confirm(start)
+
+    html = render_hawl(status(today))
+
+    assert_select_in html, "[data-zakah-hawl=reset] p.privacy-sensitive",
+                     text: "Your start date of 26.06.2025 no longer counts. On 28.06.2025, your net wealth was $400.00, below the nisab of $595.00."
+    assert_select_in html, "[data-zakah-hawl=reset] p",
+                     text: "A new hawl starts when your wealth reaches nisab again. If this history is wrong, correct the account’s balance history in Sure."
+    assert_select_in html, "[data-zakah-hawl=found] dt", text: "Your hawl restarted on"
+    assert_select_in html, "[data-zakah-hawl=found] dd", text: "29.06.2025"
+    assert_select_in html, "[data-zakah-hawl=start]", count: 0
+    assert_select_in html, "form[action='#{zakah_hawl_path}'] button", text: "Confirm this date"
+  end
+
   test "net wealth gaps on the start date show as warnings, with each account's history start" do
     account = accounts(:depository)
     history = Zakah::Hawl::HistoryCheck.new(

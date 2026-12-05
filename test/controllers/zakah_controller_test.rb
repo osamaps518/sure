@@ -291,6 +291,73 @@ class ZakahControllerTest < ActionDispatch::IntegrationTest
     assert_select "[data-zakah-step=result] p", text: /\$/, count: 0
   end
 
+  test "a saved start keeps resetting until the user confirms the proven restart" do
+    start = HAWL_START_ON
+    today = start + 5
+    enable_zakah_for_walk(today)
+    seed_checking_balances(@user, start - 1 => 400, start => 1000, start + 2 => 400, start + 3 => 1200)
+    seed_metal_quotes(start - 1, today)
+    setting = @user.create_zakah_setting!
+    assert setting.confirm_hawl_start(start)
+    saved = setting.attributes.slice("hawl_start_on", "hawl_confirmed_at", "updated_at")
+
+    2.times do
+      get zakah_path
+
+      assert_response :success
+      assert_reset_and_restart
+      assert_equal saved, setting.reload.attributes.slice("hawl_start_on", "hawl_confirmed_at", "updated_at")
+    end
+
+    patch zakah_hawl_path, params: { zakah_setting: { hawl_start_on: start.iso8601 } }
+    follow_redirect!
+
+    assert_reset_and_restart
+
+    patch zakah_hawl_path, params: { zakah_setting: { hawl_start_on: (start + 3).iso8601 } }
+    follow_redirect!
+
+    assert_select "[data-zakah-step=hawl] [data-zakah-hawl=reset]", count: 0
+    assert_select "[data-zakah-step=hawl] [data-zakah-hawl=start] dd", text: /29\.06\.2025/
+    assert_select "[data-zakah-step=result] p", text: "Hawl completes on June 19, 2026."
+  end
+
+  test "a reset still shows a lower bound when the restart crosses a quote gap" do
+    start = HAWL_START_ON
+    today = start + 9
+    enable_zakah_for_walk(today)
+    seed_checking_balances(@user, start - 1 => 400, start => 1000, start + 2 => 400, start + 3 => 1200)
+    seed_metal_quotes(start - 1, today, step: 1, metals: { "XAU" => 100 })
+    [ start - 1, start, start + 7 ].each { |date| seed_metal_quotes(date, metals: { "XAG" => 1 }) }
+    assert @user.create_zakah_setting!.confirm_hawl_start(start)
+
+    get zakah_path
+
+    assert_response :success
+    assert_select "[data-zakah-step=hawl] [data-zakah-hawl=reset] p", text: /On 28\.06\.2025, your net wealth was/
+    assert_select "[data-zakah-step=hawl] [data-zakah-hawl=since_at_least]", text: "Above nisab since at least 03.07.2025."
+    assert_select "[data-zakah-step=hawl] form[action=?]", zakah_hawl_path, count: 0
+    assert_select "[data-zakah-step=result] li", text: "Silver price unavailable for this date."
+  end
+
+  test "a reset with a valued low today gives the current-hawl below result" do
+    start = HAWL_START_ON
+    today = start + 2
+    enable_zakah_for_walk(today)
+    seed_checking_balances(@user, start - 1 => 400, start => 1000, today => 400)
+    seed_metal_quotes(start - 1, today)
+    assert @user.create_zakah_setting!.confirm_hawl_start(start)
+
+    get zakah_path
+
+    assert_response :success
+    assert_select "[data-zakah-step=hawl] [data-zakah-hawl=reset] p", text: /\$400\.00, below the nisab of \$595\.00/
+    assert_select "[data-zakah-step=hawl] [data-zakah-hawl=below_today]",
+                  text: "Your wealth is below nisab today. There is no current hawl start date."
+    assert_select "[data-zakah-step=result] p", text: "Below nisab today. No zakah is due for the current hawl."
+    assert_select "[data-zakah-step=result] p", text: /\$/, count: 0
+  end
+
   test "a completed hawl values wealth and nisab on its anniversary" do
     set_preferences("preview_features_enabled" => true, "zakah_enabled" => true)
     today = Date.new(2026, 6, 17)
@@ -301,6 +368,7 @@ class ZakahControllerTest < ActionDispatch::IntegrationTest
     get zakah_path
 
     assert_response :success
+    assert_select "[data-zakah-step=hawl] [data-zakah-hawl=reset]", count: 0
     assert_select "[data-zakah-step=result]", text: /\$500\.00/
     assert_select "[data-zakah-step=result]",
                   text: /#{Regexp.escape(I18n.t("zakah.result.valued_on", date: I18n.l(anniversary, format: :long)))}/
@@ -316,6 +384,7 @@ class ZakahControllerTest < ActionDispatch::IntegrationTest
     get zakah_path
 
     assert_response :success
+    assert_select "[data-zakah-step=hawl] [data-zakah-hawl=reset]", count: 0
     assert_select "[data-zakah-step=total]", text: /\$10,000\.00/
     assert_select "[data-zakah-step=result]",
                   text: /#{Regexp.escape(I18n.t("zakah.result.hawl_pending", date: I18n.l(anniversary, format: :long)))}/
@@ -428,6 +497,17 @@ class ZakahControllerTest < ActionDispatch::IntegrationTest
   private
     def set_preferences(prefs)
       @user.update!(preferences: (@user.preferences || {}).merge(prefs))
+    end
+
+    def assert_reset_and_restart
+      assert_select "[data-zakah-step=hawl]" do
+        assert_select "[data-zakah-hawl=reset] p", text: /Your start date of 26\.06\.2025 no longer counts/
+        assert_select "[data-zakah-hawl=found] dd", text: "29.06.2025"
+        assert_select "form[action=?] button", zakah_hawl_path, text: "Confirm this date"
+        assert_select "[data-zakah-hawl=start]", count: 0
+      end
+      assert_select "[data-zakah-step=result] p", text: "Estimate incomplete"
+      assert_select "[data-zakah-step=result] li", text: "Confirm your hawl start date to finish the estimate."
     end
 
     def enable_zakah_for_walk(today = HAWL_TODAY)
