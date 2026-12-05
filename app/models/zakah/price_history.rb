@@ -26,11 +26,11 @@ class Zakah::PriceHistory
     @hawl_start_on = hawl_start_on
   end
 
-  # The families estimate and Zakat al-Fitr are best effort: a missing AUD
-  # rate is queued with the rest but never shows prices as preparing or failed.
+  # The families estimate is best effort: a missing food-pack rate is queued
+  # with the rest but never shows prices as preparing or failed.
   def import_if_missing
     missing = missing_windows
-    enqueue([ *missing, *missing_food_windows ].uniq)
+    enqueue([ *missing, missing_food_window ].compact.uniq)
     return Status.new if missing.empty?
     return Status.new(importing: true) if pending_for?(missing)
 
@@ -86,16 +86,15 @@ class Zakah::PriceHistory
       end
     end
 
-    # The families estimate prices its food pack on the valuation day, and
-    # Zakat al-Fitr its A$20 per person today. Both are in AUD.
-    def missing_food_windows
+    # The families estimate prices its food pack on the valuation day.
+    def missing_food_window
       from = Zakah::FamilyFood::COST_CURRENCY
-      return [] if from == currency
+      return if from == currency
 
-      dates = [ @valued_on, today ].uniq
-      rates = Zakah::Rates.load({ [ from, currency ] => dates.map { |date| date..date } })
-      dates.reject { |date| rates.find_or_fetch_rate(from: from, to: currency, date: date) }
-           .map { |date| [ from, currency, date - Zakah::Rates::LOOKBACK_DAYS, date ] }
+      rates = Zakah::Rates.load({ [ from, currency ] => [ @valued_on..@valued_on ] })
+      return if rates.find_or_fetch_rate(from: from, to: currency, date: @valued_on)
+
+      [ from, currency, @valued_on - Zakah::Rates::LOOKBACK_DAYS, @valued_on ]
     end
 
     def pending_for?(missing)

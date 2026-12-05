@@ -93,31 +93,19 @@ A day the app can't value can't start a hawl. The app proposes a start only afte
 
 ### Madhabs
 
-The user picks a madhab with **Choose my madhab**. Maliki is the default. The four schools differ here on four rules; everything else is shared and cites Islamweb.
+The user picks a madhab with **Choose my madhab**. Maliki is the default. The four schools differ here on three rules; everything else is shared and cites Islamweb.
 
 | Rule | Hanafi | Maliki | Shafi'i | Hanbali |
 |---|---|---|---|---|
 | Jewelry that is worn | Zakatable, at the account's value | Not zakatable | Not zakatable (al-asahh) | Not zakatable (zahir al-madhhab) |
 | Debts you owe | Deducted in full | Set against surplus assets first | Not deducted | Deducted in full |
 | Wealth drops below nisab during the hawl | The hawl continues: nisab is needed only at the start and the end, and only losing all the wealth breaks it | The hawl breaks | The hawl breaks | The hawl breaks |
-| Paying Zakat al-Fitr | Food, or its cash value | Food only | Food only | Food only |
 
-Sources: jewelry en/82925 (Hanafi), ar/208903 and en/516292 (the others). Debts Dar al-Ifta 15928, which covers all four. Hawl IslamicPortal 175831 and IslamOnline (Hanafi), en/151353 and IslamOnline (the others). Zakat al-Fitr ar/71201, ar/40882.
+Sources: jewelry en/82925 (Hanafi), ar/208903 and en/516292 (the others). Debts Dar al-Ifta 15928, which covers all four. Hawl IslamicPortal 175831 and IslamOnline (Hanafi), en/151353 and IslamOnline (the others).
 
 Each step whose rule differs from the Maliki default shows one line naming the view and its sources.
 
-**Your own rules.** A user can save their own rules: a name and one choice for each of the four rules. Each option is a view one of the madhabs holds and keeps that madhab's sources; "Start from" fills the choices from a madhab. The rate, nisab and calendar can't be changed. The form notes that mixing views (talfiq) is allowed only for a real need, not to pick the easiest view each time (Dar al-Ifta research 2393).
-
-### Zakat al-Fitr
-
-A separate card under the five steps. It is per person, not based on wealth, so it is never added to the zakah due and nothing is saved.
-
-| Rule | What the app does | Source |
-|---|---|---|
-| Amount | One sa' of staple food per person, taken as 3 kg. Other estimates give 2.04 to 2.5 kg; 3 kg is the safer figure | ar/274612, ar/40882, en/81656 |
-| Who for | Yourself and those you support. The user enters how many people (1 to 50) | en/84612 |
-| Cash | Shown only where the madhab allows it (Hanafi, or own rules that chose it): A$20 per person from Islamic Relief Australia 2026 (the same as the Australian Fatwa Council's figure for 1447H), or the user's own food price per kg | ar/71201, Islamic Relief Australia |
-| When | Before the Eid prayer, on the next 1 Shawwal in the Umm al-Qura calendar | ar/26574 |
+**Your own rules.** A user can save their own rules: a name and one choice for each of the three rules. Each option is a view one of the madhabs holds and keeps that madhab's sources; "Start from" fills the choices from a madhab. The rate, nisab and calendar can't be changed. The form notes that mixing views (talfiq) is allowed only for a real need, not to pick the easiest view each time (Dar al-Ifta research 2393).
 
 ### Families estimate
 
@@ -127,8 +115,8 @@ When zakah is due, the summary says how many families it could feed for a month,
 
 **Islamweb** ([islamweb.net](https://www.islamweb.net/)) is the main source. It is a fatwa site, not a madhab, so it is cited but not offered as a choice.
 
-- English: [en/20049](https://www.islamweb.net/en/fatwa/20049/), [en/49483](https://www.islamweb.net/en/fatwa/49483/), [en/81656](https://www.islamweb.net/en/fatwa/81656/), [en/81848](https://www.islamweb.net/en/fatwa/81848/), [en/82925](https://www.islamweb.net/en/fatwa/82925/), [en/83679](https://www.islamweb.net/en/fatwa/83679/), [en/84386](https://www.islamweb.net/en/fatwa/84386/), [en/84612](https://www.islamweb.net/en/fatwa/84612/), [en/87557](https://www.islamweb.net/en/fatwa/87557/), [en/88934](https://www.islamweb.net/en/fatwa/88934/), [en/89755](https://www.islamweb.net/en/fatwa/89755/), [en/101614](https://www.islamweb.net/en/fatwa/101614/), [en/116828](https://www.islamweb.net/en/fatwa/116828/), [en/142781](https://www.islamweb.net/en/fatwa/142781/), [en/151353](https://www.islamweb.net/en/fatwa/151353/), [en/298531](https://www.islamweb.net/en/fatwa/298531/), [en/338818](https://www.islamweb.net/en/fatwa/338818/), [en/344731](https://www.islamweb.net/en/fatwa/344731/), [en/350707](https://www.islamweb.net/en/fatwa/350707/), [en/381421](https://www.islamweb.net/en/fatwa/381421/), [en/401332](https://www.islamweb.net/en/fatwa/401332/), [en/470932](https://www.islamweb.net/en/fatwa/470932/), [en/516292](https://www.islamweb.net/en/fatwa/516292/), [en/525448](https://www.islamweb.net/en/fatwa/525448/)
-- Arabic: [ar/3922](https://www.islamweb.net/ar/fatwa/3922/), [ar/26574](https://www.islamweb.net/ar/fatwa/26574/), [ar/40882](https://www.islamweb.net/ar/fatwa/40882/), [ar/50009](https://www.islamweb.net/ar/fatwa/50009/), [ar/71201](https://www.islamweb.net/ar/fatwa/71201/), [ar/137557](https://www.islamweb.net/ar/fatwa/137557/), [ar/140040](https://www.islamweb.net/ar/fatwa/140040/), [ar/140241](https://www.islamweb.net/ar/fatwa/140241/), [ar/208903](https://www.islamweb.net/ar/fatwa/208903/), [ar/218485](https://www.islamweb.net/ar/fatwa/218485/), [ar/274612](https://www.islamweb.net/ar/fatwa/274612/), [ar/275011](https://www.islamweb.net/ar/fatwa/275011/), [ar/288091](https://www.islamweb.net/ar/fatwa/288091/), [ar/298459](https://www.islamweb.net/ar/fatwa/298459/), [ar/331138](https://www.islamweb.net/ar/fatwa/331138/), [ar/364963](https://www.islamweb.net/ar/fatwa/364963/), [ar/441481](https://www.islamweb.net/ar/fatwa/441481/), [ar/484021](https://www.islamweb.net/ar/fatwa/484021/)
+- English: [en/20049](https://www.islamweb.net/en/fatwa/20049/), [en/49483](https://www.islamweb.net/en/fatwa/49483/), [en/81848](https://www.islamweb.net/en/fatwa/81848/), [en/82925](https://www.islamweb.net/en/fatwa/82925/), [en/83679](https://www.islamweb.net/en/fatwa/83679/), [en/84386](https://www.islamweb.net/en/fatwa/84386/), [en/87557](https://www.islamweb.net/en/fatwa/87557/), [en/88934](https://www.islamweb.net/en/fatwa/88934/), [en/89755](https://www.islamweb.net/en/fatwa/89755/), [en/101614](https://www.islamweb.net/en/fatwa/101614/), [en/116828](https://www.islamweb.net/en/fatwa/116828/), [en/142781](https://www.islamweb.net/en/fatwa/142781/), [en/151353](https://www.islamweb.net/en/fatwa/151353/), [en/298531](https://www.islamweb.net/en/fatwa/298531/), [en/338818](https://www.islamweb.net/en/fatwa/338818/), [en/344731](https://www.islamweb.net/en/fatwa/344731/), [en/350707](https://www.islamweb.net/en/fatwa/350707/), [en/381421](https://www.islamweb.net/en/fatwa/381421/), [en/401332](https://www.islamweb.net/en/fatwa/401332/), [en/470932](https://www.islamweb.net/en/fatwa/470932/), [en/516292](https://www.islamweb.net/en/fatwa/516292/), [en/525448](https://www.islamweb.net/en/fatwa/525448/)
+- Arabic: [ar/3922](https://www.islamweb.net/ar/fatwa/3922/), [ar/50009](https://www.islamweb.net/ar/fatwa/50009/), [ar/137557](https://www.islamweb.net/ar/fatwa/137557/), [ar/140040](https://www.islamweb.net/ar/fatwa/140040/), [ar/140241](https://www.islamweb.net/ar/fatwa/140241/), [ar/208903](https://www.islamweb.net/ar/fatwa/208903/), [ar/218485](https://www.islamweb.net/ar/fatwa/218485/), [ar/275011](https://www.islamweb.net/ar/fatwa/275011/), [ar/288091](https://www.islamweb.net/ar/fatwa/288091/), [ar/298459](https://www.islamweb.net/ar/fatwa/298459/), [ar/331138](https://www.islamweb.net/ar/fatwa/331138/), [ar/364963](https://www.islamweb.net/ar/fatwa/364963/), [ar/441481](https://www.islamweb.net/ar/fatwa/441481/), [ar/484021](https://www.islamweb.net/ar/fatwa/484021/)
 
 Islamweb has no single fatwa comparing the four schools on debts or on a drop below nisab, so those rules also cite:
 
@@ -138,7 +126,6 @@ Islamweb has no single fatwa comparing the four schools on debts or on a drop be
 
 Charity figures, not fiqh rulings:
 
-- [Islamic Relief Australia: Zakat al-Fitr 2026](https://islamicrelief.org.au/zakat-al-fitr-in-australia-what-it-is-how-much-to-pay-and-when-to-give/) (A$20 per person)
 - [Islamic Relief Australia: Ramadan food packs](https://islamicrelief.org.au/our-work/islamic-giving/ramadan-food-packs/) (A$99 per family per month)
 
 ## Assumptions
@@ -150,7 +137,6 @@ Charity figures, not fiqh rulings:
 - **Prices up to 5 days old.** Weekends and holidays have no prices, so a price up to 5 days older than the day is used.
 - **Maliki is the default.** Until the user picks a madhab, the Maliki view applies.
 - **Worn jewelry is valued as an account.** Where jewelry is zakatable (Hanafi), it counts at the account's value, not by the weight and purity of its gold.
-- **Zakat al-Fitr is 3 kg and A$20.** Both are the safer, higher figures. A$20 is an Australian charity's figure, converted with stored rates.
 
 ## Known limits
 
@@ -178,7 +164,7 @@ Charity figures, not fiqh rulings:
 | Net wealth, debts and the formula | `app/models/zakah/net_wealth.rb`, `app/models/zakah/calculator.rb` |
 | Nisab and metal prices | `app/models/zakah/nisab.rb`, `app/models/zakah/metal_price.rb` |
 | Hawl and the Umm al-Qura calendar | `app/models/zakah/hawl.rb`, `app/models/zakah/calendars/umm_al_qura.rb`, `config/zakah/umm_al_qura.yml` |
-| Zakat al-Fitr and the families estimate | `app/models/zakah/fitr.rb`, `app/models/zakah/family_food.rb` |
+| Families estimate | `app/models/zakah/family_food.rb` |
 | The AI chat tool | `app/models/assistant/function/get_zakah.rb` |
 
 A new rule should be a ruling with its sources in a madhab profile, and the code should read the ruling instead of hard-coding it. Update this page in the same pull request.
