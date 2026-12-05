@@ -32,6 +32,10 @@ class Zakah::NetWealth
       debt_lines + lines.select(&:overdrawn?).map { |line| line.with(value: -line.value, ruling_key: nil, treatment: :overdrawn) }
     end
 
+    # What step 2 lists: the lines zakatable_total adds up. An overdrawn line
+    # adds nothing there; step 3 lists it as owed.
+    def total_lines = lines.select { |line| line.counted? && !line.overdrawn? }
+
     # How many lines wait for an answer only the user can give.
     def lines_missing(reason) = lines.count { |line| line.gaps.any? { |gap| gap.reason == reason } }
   end
