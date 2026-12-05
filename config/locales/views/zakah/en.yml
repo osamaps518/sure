@@ -7,7 +7,7 @@ en:
       mutual_fund: Mutual fund
       not_for_resale: My home, or land not bought to resell
       other: Something else
-      savings_gold: Gold kept as savings (can’t be valued yet)
+      savings_gold: Gold kept as savings (can't be valued yet)
       trading: Shares held for trading
       unknown: Mixed, or not sure
       worn_jewelry: Jewelry that is worn
@@ -41,7 +41,7 @@ en:
       missing_debt_offset: "%{account}: say whether it meets a personal need or is surplus."
       missing_fx_rate: "%{account}: no exchange rate for %{date}."
       missing_metal_quote: "%{metal} price unavailable for this date."
-      needs_gold_weight: "%{account} is valued by its pure gold weight. You can’t enter that weight yet, so the estimate stays incomplete while this account is ticked."
+      needs_gold_weight: "%{account} is valued by its pure gold weight. You can't enter that weight yet, so the estimate stays incomplete while this account is ticked."
       needs_review: "%{account} has no settled ruling in this madhab yet. The estimate stays incomplete while this account is ticked."
       negative_cash: "%{account}: on %{date} its holdings are worth more than the account, so its cash is unknown."
       no_accounts_chosen: You haven't chosen your accounts yet.

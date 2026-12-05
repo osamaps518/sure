@@ -161,7 +161,7 @@ class ZakahControllerTest < ActionDispatch::IntegrationTest
       assert_response :success
       assert_select "[data-zakah-nisab=preparing]", count: 0
       assert_select "[data-zakah-step=nisab] [data-zakah-nisab=retry]",
-                    text: /Prices couldn’t be downloaded\. The page will try again after June 18, 2026 02:00\./, count: 1
+                    text: /Prices couldn't be downloaded\. The page will try again after June 18, 2026 02:00\./, count: 1
       assert_select "[data-zakah-step=nisab] li p", text: "Silver price unavailable for this date."
       assert_not_includes response.body, "private provider detail"
     end

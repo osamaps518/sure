@@ -145,7 +145,7 @@ class Zakah::AccountsControllerTest < ActionDispatch::IntegrationTest
       assert_select "select[name=?]", "accounts[#{accounts(name).id}][asset_kind]", count: 0
     end
     assert_select "select[name=?] option[value=savings_gold]", "accounts[#{accounts(:other_asset).id}][asset_kind]",
-                  text: "Gold kept as savings (can’t be valued yet)"
+                  text: "Gold kept as savings (can't be valued yet)"
     assert_select "tbody tr", text: /#{Regexp.escape(investment.name)}/ do
       assert_select "span", text: pension_hint
       assert_select "select[name=?]", "accounts[#{investment.id}][asset_kind]"
