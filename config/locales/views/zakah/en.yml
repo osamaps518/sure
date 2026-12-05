@@ -21,6 +21,9 @@ en:
             full: Deducted in full
             none: Not deducted
             surplus_first: Deducted after surplus assets
+          fitr_payment:
+            cash_allowed: Food or its cash value
+            food_only: Food only
           hawl_break:
             any_day: The hawl breaks
             at_ends: The hawl continues unless all the wealth is gone
@@ -29,6 +32,7 @@ en:
             exempt: Not counted
         rules:
           debt_method: Debts you owe
+          fitr_payment: Paying Zakat al-Fitr
           hawl_break: Wealth drops below nisab during the hawl
           worn_jewelry: Jewelry that is worn
         start_from: Start from
