@@ -1,6 +1,10 @@
 class Zakah::MadhabsController < ApplicationController
   include ZakahFeatureGuardable
 
+  def edit
+    @setting = zakah_setting
+  end
+
   # Saves only which madhab the user follows.
   def update
     setting = zakah_setting!

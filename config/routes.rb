@@ -512,7 +512,7 @@ Rails.application.routes.draw do
       resource :accounts, only: %i[edit update]
       resource :debts, only: %i[edit update]
       resource :hawl, only: %i[edit update], controller: "hawl"
-      resource :madhab, only: :update
+      resource :madhab, only: %i[edit update]
       resource :custom_madhab, only: %i[edit update]
     end
   end

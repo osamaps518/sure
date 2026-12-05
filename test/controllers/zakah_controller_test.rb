@@ -71,16 +71,16 @@ class ZakahControllerTest < ActionDispatch::IntegrationTest
     assert_select "a[href*='islamweb.net'][href*='/fatwa/']", count: 0
   end
 
-  test "the madhab picker offers the four schools, with Maliki as the default" do
+  test "the header opens separate dialogs for choosing a madhab and editing custom rules" do
     set_preferences("preview_features_enabled" => true, "zakah_enabled" => true)
     Zakah::PriceHistory.any_instance.stubs(:import_if_missing).returns(Zakah::PriceHistory::Status.new)
 
     get zakah_path
 
     assert_response :success
-    options = css_select("[data-zakah-madhab-picker] [role=option]")
-    assert_equal %w[hanafi maliki shafii hanbali], options.map { |option| option["data-value"] }
-    assert_equal [ "Maliki (default)" ], options.select { |option| option["aria-selected"] == "true" }.map { |option| option.text.strip }
+    assert_select "header a[href=?][data-turbo-frame=modal]", edit_zakah_madhab_path, text: "Choose my mathab"
+    assert_select "header a[href=?][data-turbo-frame=modal]", edit_zakah_custom_madhab_path, text: "Edit my rules"
+    assert_select "header input[name=?]", "zakah_setting[madhab]", count: 0
     assert_select "[data-zakah-rule-note]", count: 0
   end
 
