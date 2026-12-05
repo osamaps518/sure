@@ -140,6 +140,7 @@ class Demo::Generator
         create_zakah_settings!(family)
         seed_default_zakah_history!(today)
         seed_zakah_metal_prices!(family.primary_currency_code, Zakah::PriceHistory.recent_start(today)..today)
+        seed_zakah_food_pack_rates!(Zakah::PriceHistory.recent_start(today)..today)
         seed_default_zakah_fx!(today)
 
         create_realistic_transactions!(family)
@@ -176,6 +177,7 @@ class Demo::Generator
       Time.use_zone(DEMO_TIME_ZONE) do
         today = Date.current
         seed_zakah_metal_prices!(DEMO_CURRENCY, Zakah::PriceHistory.recent_start(today)..today)
+        seed_zakah_food_pack_rates!(Zakah::PriceHistory.recent_start(today)..today)
         scenarios.each do |slug, name|
           email = zakah_scenario_email(slug)
           Family.transaction(requires_new: true) do
@@ -502,6 +504,15 @@ class Demo::Generator
       insert_demo_rates!(rows)
     end
 
+    # The families estimate converts its AUD food pack with stored rates only,
+    # on the valuation day. Demo families keep USD.
+    def seed_zakah_food_pack_rates!(dates)
+      rows = dates.map do |date|
+        { from_currency: Zakah::FamilyFood::COST_CURRENCY, to_currency: DEMO_CURRENCY, date: date, rate: BigDecimal("0.65") }
+      end
+      insert_demo_rates!(rows)
+    end
+
     def seed_default_zakah_fx!(today)
       # The ISA can use USD prices for the security its GBP trades share with
       # the US investments. Supply both GBP directions from the first trades.
@@ -564,6 +575,7 @@ class Demo::Generator
         confirm_demo_hawl!(user, start_on)
         anniversary = Zakah::Hawl.new(user).saved_anniversary_on
         seed_zakah_metal_prices!(user.family.primary_currency_code, start_on..anniversary)
+        seed_zakah_food_pack_rates!(anniversary..anniversary)
         create_zakah_demo_account!(user, "Savings", Depository.new(subtype: "savings"), start_on, 20_000, changes: { anniversary + 1 => 25_000 })
       when "account-opened-later"
         confirm_demo_hawl!(user, start_on)
@@ -587,6 +599,7 @@ class Demo::Generator
       start_on, anniversary, threshold = demo_nisab_anniversary(user, today)
       confirm_demo_hawl!(user, start_on)
       seed_zakah_metal_prices!(user.family.primary_currency_code, start_on..anniversary)
+      seed_zakah_food_pack_rates!(anniversary..anniversary)
       amounts = Zakah::Nisab.new(user).between(start_on, anniversary - 1).values.map { |value| value.threshold.amount }
       opening_balance = [ amounts.max.ceil(2), threshold.amount ].max
       balance_on_anniversary = below ? threshold.amount - BigDecimal("0.01") : threshold.amount
