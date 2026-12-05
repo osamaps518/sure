@@ -47,6 +47,9 @@ class Zakah::Madhabs::Custom < Zakah::Madhabs::Base
 
   def hawl_break = chosen(:hawl_break) || default_madhab.hawl_break
 
+  # Not a custom rule: Zakat al-Fitr follows the default madhab.
+  def fitr_payment = default_madhab.fitr_payment
+
   private
     def chosen(rule)
       self.class.option_ruling(rule.to_s, @choices[rule.to_s]) if holders(rule)
