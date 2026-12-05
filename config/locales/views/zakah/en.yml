@@ -53,7 +53,6 @@ en:
     lines:
       account: Account
       history_from: History from %{date}
-      ruling: Ruling
       value: Value
       warning: Review
     needs_answers:

@@ -1,17 +1,18 @@
 <%# locals: (lines:, label:) %>
+<%# The ruling sits under the account name, not in a column of its own, so the table fits a phone. %>
 <%= render DS::Table.new(rows: lines, inset: true, label: label) do |table| %>
   <% table.with_column(t("zakah.lines.account"), row_header: true) do |line| %>
-    <span class="block text-sm text-primary"><%= line.account.name %></span>
+    <span class="block text-sm text-primary break-words"><%= line.account.name %></span>
     <% if line.history_starts_on %>
       <span class="block text-xs text-secondary"><%= t("zakah.lines.history_from", date: format_date(line.history_starts_on)) %></span>
     <% end %>
-  <% end %>
-  <% table.with_column(t("zakah.lines.ruling")) do |line| %>
-    <div class="flex flex-wrap items-center gap-1">
-      <%= render DS::Pill.new(label: zakah_treatment_label(line.treatment), tone: :gray, marker: false) %>
-      <% if line.gaps.any? %>
-        <%= render DS::Pill.new(label: t("zakah.lines.warning"), tone: :warning, marker: false,
-                               title: line.gaps.map { |gap| zakah_gap_message(gap) }.join(" ")) %>
+    <% gap_messages = line.gaps.map { |gap| zakah_gap_message(gap) }.join(" ").presence %>
+    <% needs_review = line.treatment == :review %>
+    <div class="mt-1 flex flex-wrap items-center gap-1" data-zakah-line-ruling>
+      <%= render DS::Pill.new(label: zakah_treatment_label(line.treatment), tone: needs_review && gap_messages ? :warning : :gray,
+                             marker: false, title: (gap_messages if needs_review)) %>
+      <% if gap_messages && !needs_review %>
+        <%= render DS::Pill.new(label: t("zakah.lines.warning"), tone: :warning, marker: false, title: gap_messages) %>
       <% end %>
     </div>
   <% end %>
