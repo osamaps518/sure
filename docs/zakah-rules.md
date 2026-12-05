@@ -109,7 +109,7 @@ Each step whose rule differs from the Maliki default shows one line naming the v
 
 ### Families estimate
 
-When zakah is due, the summary says how many families it could feed for a month, priced at Islamic Relief Australia's A$99 Ramadan food pack (a family of up to five for a month). This is a charity estimate, not a fiqh rule.
+The summary's food estimate uses the amount due when available. It can also show what today's net wealth could fund at the Zakah rate when it reaches nisab. The estimate uses Islamic Relief Australia's A$99 Ramadan food pack, which feeds a family of up to five for a month.
 
 ## Sources
 

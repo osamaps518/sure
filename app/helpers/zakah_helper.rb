@@ -184,11 +184,6 @@ module ZakahHelper
 
   def zakah_hijri_date(hijri) = hijri.formatted
 
-  # How many families the zakah due could feed; nil unless zakah is due.
-  def zakah_family_food(result)
-    Zakah::FamilyFood.for(result.due, on: result.anniversary_on) if result.status == :due
-  end
-
   private
     def zakah_gap_owner(gap)
       return AMOUNT_OWNERS.fetch(gap.subject, :hawl) if gap.reason == :missing_amount

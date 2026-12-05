@@ -1,6 +1,9 @@
-<%# locals: (result:, breakdown:, net_figures:, net:, nisab:, hawl:, rules:, today:, gap_groups:, preparing_prices: false) %>
+<%# locals: (result:, breakdown:, net_figures:, net:, nisab:, hawl:, rules:, today:, gap_groups:, preparing_prices: false, unpaid_year: nil, calendar: nil, projected_due: nil) %>
 <% first_step = zakah_first_gap_step(gap_groups) %>
 <% gap_count = zakah_gap_count(gap_groups) %>
+<% unpaid_year = nil if result.due %>
+<% due = result.due || unpaid_year&.due %>
+<% headline_status = due ? :due : result.status %>
 <% incomplete = result.status == :incomplete %>
 <% preparing_only = incomplete && preparing_prices && gap_count.zero? %>
 <% below_today = result.status == :below_nisab && hawl.below_nisab_today %>
@@ -10,24 +13,27 @@
 <% progress = zakah_hawl_progress(hawl, today) %>
 <% fragment_link = { turbo: false, action: "click->zakah-disclosures#open" } %>
 
-<%= render DS::Card.new(class: "gap-4", data: { zakah_summary: result.status }, aria: { label: t(".title") }) do %>
+<%= render DS::Card.new(class: "gap-4", data: { zakah_summary: headline_status }, aria: { label: t(".title") }) do %>
   <div class="grid grid-cols-[1fr_auto] items-center gap-x-3 gap-y-2 sm:grid-cols-[1fr_auto_auto]">
     <div class="flex flex-wrap items-center gap-2">
-      <% if preparing_only %>
+      <% if preparing_only && !due %>
         <%= render DS::Pill.new(label: t("zakah.nisab.preparing.title"), size: :md) %>
       <% else %>
-        <%= render DS::Pill.new(label: t(".status.#{result.status}"), size: :md,
-                               tone: result.status == :due ? :success : (incomplete && gap_count.positive? ? :warning : :gray)) %>
+        <%= render DS::Pill.new(label: t(".status.#{headline_status}"), size: :md,
+                               tone: due ? :success : (incomplete && gap_count.positive? ? :warning : :gray)) %>
       <% end %>
       <%= render "zakah/ask_button", question: t("zakah.ask.result") %>
       <% if first_step %>
         <%= render DS::Link.new(text: t(".review_items", count: gap_count), href: "##{zakah_step_anchor(first_step)}", variant: :default, data: fragment_link) %>
       <% end %>
     </div>
-    <%= render "zakah/family_food", result: result %>
+    <%= render "zakah/family_food", amount: due || projected_due,
+                                   on: unpaid_year&.anniversary_on || (due ? result.anniversary_on : today), projected: due.nil? %>
     <div class="col-start-2 row-start-1 sm:col-start-3">
-      <%= render "zakah/summary_explanation", result: result, breakdown: breakdown, net: net_figures, nisab: nisab, rules: rules,
-                                            valued_on: hawl.complete ? anniversary : format_date(valued_on) %>
+      <% unless unpaid_year %>
+        <%= render "zakah/summary_explanation", result: result, breakdown: breakdown, net: net_figures, nisab: nisab, rules: rules,
+                                              valued_on: hawl.complete ? anniversary : format_date(valued_on) %>
+      <% end %>
     </div>
   </div>
 
@@ -35,8 +41,8 @@
     <div class="min-w-0 flex-1 space-y-2">
       <div>
         <p class="text-3xl font-medium leading-tight text-primary" data-zakah-headline>
-          <% if result.status == :due %>
-            <span class="tabular-nums privacy-sensitive"><%= format_money(result.due) %></span>
+          <% if due %>
+            <span class="tabular-nums privacy-sensitive"><%= format_money(due) %></span>
           <% elsif result.status == :hawl_pending %>
             <%= anniversary %>
           <% elsif result.status == :below_nisab %>
@@ -78,7 +84,11 @@
       <% end %>
 
       <div class="space-y-1 text-sm text-secondary">
-        <% if result.status == :due %>
+        <% if unpaid_year %>
+          <% date = unpaid_year.anniversary_on %>
+          <p data-zakah-valued-on><%= t(".completed_and_valued_on", date: zakah_date(date, calendar.from_date(date))) %></p>
+          <p><%= t(".wealth_valued_on", date: format_date(valued_on)) %></p>
+        <% elsif result.status == :due %>
           <p data-zakah-valued-on><%= t(".completed_and_valued_on", date: anniversary) %></p>
         <% elsif !below_today %>
           <p data-zakah-valued-on><%= t("zakah.result.valued_on", date: format_date(valued_on)) %></p>

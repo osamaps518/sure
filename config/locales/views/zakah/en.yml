@@ -75,6 +75,9 @@ en:
       family_count:
         one: "%{number} family"
         other: "%{number} families"
+      projected_days_html: Based on today's wealth, your zakah could feed a family for %{days}.
+      projected_families_html: Based on today's wealth, your zakah could feed %{families} for a month.
+      unavailable: Food impact estimate unavailable.
     gap_actions:
       choose_kind: Choose a kind
       view_account: View account
@@ -179,6 +182,7 @@ en:
       unknown: "—"
       wealth_at_nisab: Net zakatable wealth reaches nisab
       wealth_below_nisab: Net zakatable wealth is below nisab
+      wealth_valued_on: Net zakatable wealth valued on %{date}.
     summary_explanation:
       below: On %{date}, your net zakatable wealth was below the nisab, so no zakah is due.
       deducted: Minus debts deducted

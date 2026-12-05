@@ -52,8 +52,7 @@ module Zakah::Calculator
     Comparison.new(status: net.amount < nisab.threshold ? :below_nisab : :at_or_above_nisab, gaps: [])
   end
 
-  # Hawl first: no amount is projected before the anniversary, and a hawl gap
-  # makes the result incomplete whatever the comparison says.
+  # A hawl gap makes the result incomplete whatever the comparison says.
   def self.result(hawl:, comparison:, net:, rules:)
     anniversary_on = hawl.anniversary_on
     incomplete = ->(gaps) { Result.new(status: :incomplete, due: nil, anniversary_on: anniversary_on, gaps: gaps) }
@@ -74,6 +73,11 @@ module Zakah::Calculator
       Result.new(status: :due, due: due_amount(net.amount, rules), anniversary_on: anniversary_on, gaps: [])
     else raise ArgumentError, "unknown comparison status: #{comparison.status.inspect}"
     end
+  end
+
+  # The food estimate can use today's figures before an obligation is due.
+  def self.projected_due(net:, comparison:, rules:)
+    due_amount(net.amount, rules) if comparison.status == :at_or_above_nisab
   end
 
   # The rate applies to the whole net, rounded half up to the currency's minor unit.

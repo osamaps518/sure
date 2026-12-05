@@ -25,7 +25,7 @@ class Zakah::PaymentsControllerTest < ActionDispatch::IntegrationTest
     assert_response :success
     year = @user.zakah_years.sole
     assert_select "##{dom_id(year)}[data-zakah-year=due]", text: /\$500\.00/
-    assert_select "[data-zakah-summary=hawl_pending]"
+    assert_select "[data-zakah-summary=due] [data-zakah-headline]", text: "$500.00"
 
     post zakah_year_payment_path(year)
     assert_redirected_to zakah_path
@@ -33,6 +33,7 @@ class Zakah::PaymentsControllerTest < ActionDispatch::IntegrationTest
 
     get zakah_path
     assert_select "##{dom_id(year)}[data-zakah-year=paid]"
+    assert_select "[data-zakah-summary=hawl_pending]"
 
     delete zakah_year_payment_path(year)
     assert_redirected_to zakah_path
@@ -40,6 +41,9 @@ class Zakah::PaymentsControllerTest < ActionDispatch::IntegrationTest
     assert_equal HAWL_START_ON, setting.reload.hawl_start_on
     assert_equal confirmed_at, setting.hawl_confirmed_at
     assert_equal HAWL_ANNIVERSARY_ON, Zakah::Hawl.new(@user).saved_start_on
+
+    get zakah_path
+    assert_select "[data-zakah-summary=due] [data-zakah-headline]", text: "$500.00"
   end
 
   test "a year with no known amount can't be marked paid" do
