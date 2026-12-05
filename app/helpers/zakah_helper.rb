@@ -64,8 +64,6 @@ module ZakahHelper
       if gap.subject.is_a?(Account) && gap.subject.persisted? && !gap.subject.pending_deletion?
         { text: t("zakah.gap_actions.view_account"), href: account_path(gap.subject), frame: :_top }
       end
-    when :missing_anniversary, :hawl_day_unknown, :hawl_history_limit
-      { text: t("zakah.hawl.open_form"), href: edit_zakah_hawl_path, frame: :modal }
     end
   end
 

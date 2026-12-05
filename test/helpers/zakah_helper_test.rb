@@ -13,9 +13,10 @@ class ZakahHelperTest < ActionView::TestCase
     assert_equal "Checking Account: no exchange rate for 05.01.2026.", zakah_gap_message(gap)
   end
 
-  test "the hawl confirmation gap has no action, since the step shows the button" do
-    assert_nil zakah_gap_action(Zakah::Gap.new(reason: :hawl_start_unconfirmed, on: Date.new(2025, 6, 26)))
-    assert_equal edit_zakah_hawl_path, zakah_gap_action(Zakah::Gap.new(reason: :missing_anniversary))[:href]
+  test "hawl gaps have no action, since the hawl step shows its own form link and button" do
+    %i[hawl_start_unconfirmed missing_anniversary hawl_day_unknown hawl_history_limit].each do |reason|
+      assert_nil zakah_gap_action(Zakah::Gap.new(reason: reason, on: Date.new(2025, 6, 26))), reason
+    end
   end
 
   test "a gap about an amount reads without an account" do

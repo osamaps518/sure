@@ -23,9 +23,8 @@ class Zakah::HawlViewTest < ActionView::TestCase
     assert_select_in html, "[data-zakah-hawl=anniversary]", count: 0
     assert_select_in html, "details#zakah-step-hawl[open] [data-zakah-gaps] li p",
                      text: "Your wealth could not be compared with nisab on 17.06.2026."
-    assert_select_in html, "[data-zakah-gaps] a.text-link.underline[href='#{edit_zakah_hawl_path}'][data-turbo-frame=modal]",
-                     text: I18n.t("zakah.hawl.open_form")
-    assert_select_in html, "[data-zakah-gaps] a.bg-inverse", count: 0
+    assert_select_in html, "[data-zakah-gaps] a", count: 0
+    assert_select_in html, "a[href='#{edit_zakah_hawl_path}'][data-turbo-frame=modal]", text: I18n.t("zakah.hawl.open_form"), count: 1
     assert_select_in html, "form[action='#{zakah_hawl_path}']", count: 0
   end
 
