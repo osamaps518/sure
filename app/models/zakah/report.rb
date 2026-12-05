@@ -5,8 +5,9 @@ class Zakah::Report
 
   attr_reader :user, :today, :setting, :rules, :prices, :hawl, :net, :comparison, :result
 
-  # roll_over: save each completed hawl year and value the next one. Only the
-  # Zakah page asks for it; the assistant only reads.
+  # roll_over: save each completed hawl year, and value the next one once it
+  # has completed too, so the latest completed year stays on the page. Only
+  # the Zakah page asks for it; the assistant only reads.
   def initialize(user, today: Date.current, import_prices: false, roll_over: false)
     @user = user
     @today = today
@@ -16,7 +17,7 @@ class Zakah::Report
     @import_prices = import_prices
     evaluate
     MAX_ROLL_OVERS.times do
-      break unless roll_over && save_completed_year
+      break unless roll_over && save_completed_year && hawl.next_anniversary_reached
 
       evaluate
     end
@@ -46,8 +47,8 @@ class Zakah::Report
       walk = Zakah::Hawl.new(user, net_wealth: @net_wealth)
       if @import_prices
         @prices = Zakah::PriceHistory.new(@net_wealth, today: today,
-                                          valued_on: [ walk.saved_anniversary_on || today, today ].min,
-                                          hawl_start_on: walk.saved_start_on || Zakah::PriceHistory.recent_start(today))
+                                          valued_on: [ walk.saved_anniversary_on(today) || today, today ].min,
+                                          hawl_start_on: walk.saved_start_on(today) || Zakah::PriceHistory.recent_start(today))
                                      .import_if_missing
       end
       @hawl = walk.status(today)
@@ -57,9 +58,10 @@ class Zakah::Report
       @hawl_history = nil
     end
 
-    # Saves the year a confirmed hawl just completed, so the next walk starts
-    # at its anniversary. Waits while prices are importing, so a year isn't
-    # saved as incomplete only because quotes are still on their way.
+    # Saves the year a confirmed hawl just completed, so the walk can start at
+    # its anniversary once the next year completes. Waits while prices are
+    # importing, so a year isn't saved as incomplete only because quotes are
+    # still on their way.
     def save_completed_year
       return false unless hawl.complete && hawl.confirmed_start_on
       return false if prices&.importing
