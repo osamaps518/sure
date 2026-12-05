@@ -141,7 +141,7 @@ en:
         none: debts you owe are not deducted.
       fitr_payment:
         cash_allowed: you may pay the cash value instead of the food.
-        food_only: give the food itself. The cash value helps you buy it.
+        food_only: give the food itself, not its cash value.
       hawl_break:
         at_ends: nisab is needed only at the start and end of the hawl. A dip in between doesn't break it; losing all your wealth does.
       line: "%{who}: %{rule}"

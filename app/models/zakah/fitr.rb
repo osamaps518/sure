@@ -48,6 +48,9 @@ class Zakah::Fitr
 
   def payment = rules.fitr_payment
 
+  # Only Hanafi allows paying the cash value; the page hides it otherwise.
+  def cash_allowed? = payment.value == :cash_allowed
+
   # The next 1 Shawwal on or after today; nil outside the calendar table.
   def eid_on
     return @eid_on if defined?(@eid_on)

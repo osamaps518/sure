@@ -16,15 +16,17 @@
   <%= styled_form_with url: zakah_path(anchor: "zakah-fitr"), method: :get, class: "flex flex-wrap items-end gap-2" do |form| %>
     <%= form.number_field :fitr_people, label: t("zakah.fitr.people"), value: fitr.people,
                           min: 1, max: Zakah::Fitr::MAX_PEOPLE, step: 1 %>
-    <%= form.number_field :fitr_price_per_kg, label: t("zakah.fitr.price_per_kg", currency: fitr.currency), value: fitr.price_per_kg&.to_s("F"),
-                          min: 0.01, step: 0.01, placeholder: t("zakah.fitr.price_placeholder") %>
+    <% if fitr.cash_allowed? %>
+      <%= form.number_field :fitr_price_per_kg, label: t("zakah.fitr.price_per_kg", currency: fitr.currency), value: fitr.price_per_kg&.to_s("F"),
+                            min: 0.01, step: 0.01, placeholder: t("zakah.fitr.price_placeholder") %>
+    <% end %>
     <%= render DS::Button.new(text: t("zakah.fitr.calculate"), type: :submit) %>
   <% end %>
 
   <dl class="space-y-1">
     <%= render DS::DetailRow.new(label: t("zakah.fitr.food"), value: t("zakah.fitr.kg", kg: fitr.total_kg),
                                  data: { zakah_fitr: "food" }) %>
-    <% if (cash = fitr.cash_value) %>
+    <% if fitr.cash_allowed? && (cash = fitr.cash_value) %>
       <%= render DS::DetailRow.new(label: t("zakah.fitr.cash_value"), value: format_money(cash), data: { zakah_fitr: "cash" }) %>
     <% end %>
     <% if fitr.eid_on %>
@@ -34,14 +36,16 @@
   </dl>
 
   <div class="space-y-1">
-    <p class="text-xs text-secondary">
-      <% if fitr.custom_price? %>
-        <%= t("zakah.fitr.your_price", price: format_money(Money.new(fitr.price_per_kg, fitr.currency))) %>
-      <% else %>
-        <%= t("zakah.fitr.default_price") %>
-        <%= render DS::Link.new(text: t("zakah.fitr.default_price_source"), href: Zakah::Fitr::SOURCE.url, variant: :default, target: "_blank") %>
-      <% end %>
-    </p>
+    <% if fitr.cash_allowed? %>
+      <p class="text-xs text-secondary">
+        <% if fitr.custom_price? %>
+          <%= t("zakah.fitr.your_price", price: format_money(Money.new(fitr.price_per_kg, fitr.currency))) %>
+        <% else %>
+          <%= t("zakah.fitr.default_price") %>
+          <%= render DS::Link.new(text: t("zakah.fitr.default_price_source"), href: Zakah::Fitr::SOURCE.url, variant: :default, target: "_blank") %>
+        <% end %>
+      </p>
+    <% end %>
     <%= zakah_fitr_note(fitr) %>
     <p class="text-xs text-secondary">
       <%= t("zakah.fitr.who") %>

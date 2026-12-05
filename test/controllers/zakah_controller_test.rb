@@ -72,7 +72,7 @@ class ZakahControllerTest < ActionDispatch::IntegrationTest
     assert_equal css_select("[data-zakah-fitr=true] #{fatwa_links}").size, css_select(fatwa_links).size
   end
 
-  test "Zakat al-Fitr totals the food for the people given, without saving them" do
+  test "Zakat al-Fitr totals the food, and shows a cash value only where the madhab allows it" do
     set_preferences("preview_features_enabled" => true, "zakah_enabled" => true)
     Zakah::PriceHistory.any_instance.stubs(:import_if_missing).returns(Zakah::PriceHistory::Status.new)
 
@@ -81,8 +81,14 @@ class ZakahControllerTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_select "details[data-zakah-fitr=true][open]"
     assert_select "[data-zakah-fitr=food] dd", text: "12 kg"
-    assert_select "[data-zakah-fitr=cash] dd", text: /24.00/
     assert_select "input[name=fitr_people][value='4']"
+    assert_select "[data-zakah-fitr=cash]", count: 0
+    assert_select "input[name=fitr_price_per_kg]", count: 0
+
+    ZakahSetting.create_or_find_by!(user: @user).update!(madhab: "hanafi")
+    get zakah_path(fitr_people: 4, fitr_price_per_kg: "2")
+
+    assert_select "[data-zakah-fitr=cash] dd", text: /24.00/
   end
 
   test "the madhab picker offers the four schools, with Maliki as the default" do

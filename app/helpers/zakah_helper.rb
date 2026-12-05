@@ -203,7 +203,7 @@ module ZakahHelper
 
   # The cash value where the madhab allows paying it, else the food.
   def zakah_fitr_figure(fitr)
-    cash = fitr.cash_value if fitr.payment.value == :cash_allowed
+    cash = fitr.cash_value if fitr.cash_allowed?
     cash ? format_money(cash) : t("zakah.fitr.kg", kg: fitr.total_kg)
   end
 

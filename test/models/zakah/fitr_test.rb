@@ -25,6 +25,7 @@ class Zakah::FitrTest < ActiveSupport::TestCase
     fitr = fitr(people: "2", price_per_kg: "1.5")
 
     assert fitr.custom_price?
+    assert_not fitr.cash_allowed?, "Maliki gives the food itself"
     assert_equal Money.new(9, "USD"), fitr.cash_value
   end
 
