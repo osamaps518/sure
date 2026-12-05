@@ -105,7 +105,24 @@ module ZakahHelper
     zakah_treatment_label(treatment) if treatment
   end
 
+  # A reason beside the ruling (treatment): a needs-review ruling comes from
+  # the account type, and an untyped investment may be a pension.
+  def zakah_ruling_hint(account, treatment)
+    hint = if treatment == :review && Zakah::Classification.ruling_key(account, nil)
+      t("zakah.lines.type_ruling")
+    elsif account.investment? && account.subtype.blank?
+      t("zakah.lines.pension_hint")
+    end
+    tag.span(hint, class: "block text-xs text-secondary") if hint
+  end
+
   def zakah_surplus_first?(rules) = rules.debts.value.fetch(:method) == :surplus_first
+
+  # Debts are ticked in the accounts form, not the debts form.
+  def zakah_select_debts_note
+    link = render(DS::Link.new(text: t("zakah.debts.accounts_link"), href: edit_zakah_accounts_path, variant: :default, frame: :modal))
+    tag.p(t("zakah.debts.select_debts_html", accounts_link: link), class: "text-sm text-secondary")
+  end
 
   def zakah_debt_offset_options
     ZakahAccountSetting::DEBT_OFFSETS.map { |offset| [ t("zakah.debt_offsets.#{offset}"), offset ] }

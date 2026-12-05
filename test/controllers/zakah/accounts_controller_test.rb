@@ -56,6 +56,33 @@ class Zakah::AccountsControllerTest < ActionDispatch::IntegrationTest
     assert_select "turbo-frame#modal", count: 1
     assert_select "turbo-frame#modal dialog form[action=?][data-turbo-frame=_top]", zakah_accounts_path
     assert_select "turbo-frame#modal form input[name=_method][value=patch]"
+    assert_select "turbo-frame#modal p", text: I18n.t("zakah.accounts.edit.description_with_offsets")
+    assert_select "turbo-frame#modal tbody input[type=checkbox]:not([checked])"
+    assert_select "turbo-frame#modal a[href=?]", new_account_path, count: 0
+  end
+
+  test "without surplus-first debts the form doesn't ask for exempt assets" do
+    set_preferences("preview_features_enabled" => true, "zakah_enabled" => true)
+    Zakah::Madhabs::Islamweb.any_instance.stubs(:debts).returns(Zakah::Ruling.new(value: { method: :full }, sources: []))
+
+    get edit_zakah_accounts_path, headers: { "Turbo-Frame" => "modal" }
+
+    assert_response :success
+    assert_select "turbo-frame#modal p", text: I18n.t("zakah.accounts.edit.description")
+    assert_select "turbo-frame#modal p", text: /exempt assets/, count: 0
+  end
+
+  test "an empty accounts form links to the account type chooser" do
+    set_preferences("preview_features_enabled" => true, "zakah_enabled" => true)
+    @user.family.accounts.update_all(status: "disabled")
+
+    get edit_zakah_accounts_path, headers: { "Turbo-Frame" => "modal" }
+
+    assert_response :success
+    assert_select "turbo-frame#modal p", text: /You have no accounts yet/ do
+      assert_select "a[href=?][data-turbo-frame=modal]", new_account_path, text: "Add an account"
+    end
+    assert_select "turbo-frame#modal table", count: 0
   end
 
   test "a direct visit to edit has one modal frame" do
@@ -105,6 +132,9 @@ class Zakah::AccountsControllerTest < ActionDispatch::IntegrationTest
 
   test "edit offers kinds only where they apply" do
     set_preferences("preview_features_enabled" => true, "zakah_enabled" => true)
+    investment = accounts(:investment)
+    type_hint = I18n.t("zakah.lines.type_ruling")
+    pension_hint = I18n.t("zakah.lines.pension_hint")
 
     get edit_zakah_accounts_path
 
@@ -114,12 +144,40 @@ class Zakah::AccountsControllerTest < ActionDispatch::IntegrationTest
     %i[depository vehicle crypto credit_card].each do |name|
       assert_select "select[name=?]", "accounts[#{accounts(name).id}][asset_kind]", count: 0
     end
+    assert_select "select[name=?] option[value=savings_gold]", "accounts[#{accounts(:other_asset).id}][asset_kind]",
+                  text: "Gold kept as savings (can't be valued yet)"
+    assert_select "tbody tr", text: /#{Regexp.escape(investment.name)}/ do
+      assert_select "span", text: pension_hint
+      assert_select "select[name=?]", "accounts[#{investment.id}][asset_kind]"
+    end
+    %i[depository vehicle credit_card].each do |name|
+      assert_select "tbody tr", text: /#{Regexp.escape(accounts(name).name)}/ do
+        assert_select "span", text: type_hint, count: 0
+      end
+    end
+    assert_select "tbody tr", text: /#{Regexp.escape(accounts(:crypto).name)}/ do
+      assert_select "span", text: I18n.t("zakah.treatments.review")
+      assert_select "span", text: type_hint
+    end
 
-    accounts(:investment).accountable.update!(subtype: "401k")
+    investment.accountable.update!(subtype: "401k")
     get edit_zakah_accounts_path
 
-    assert_select "select[name=?]", "accounts[#{accounts(:investment).id}][asset_kind]", count: 0
-    assert_select "span", text: I18n.t("zakah.treatments.review")
+    assert_select "tbody tr", text: /#{Regexp.escape(investment.name)}/ do
+      assert_select "select", count: 0
+      assert_select "span", text: I18n.t("zakah.treatments.review")
+      assert_select "span", text: type_hint
+      assert_select "span", text: pension_hint, count: 0
+    end
+
+    investment.accountable.update!(subtype: "brokerage")
+    get edit_zakah_accounts_path
+
+    assert_select "tbody tr", text: /#{Regexp.escape(investment.name)}/ do
+      assert_select "select[name=?]", "accounts[#{investment.id}][asset_kind]"
+      assert_select "span", text: type_hint, count: 0
+      assert_select "span", text: pension_hint, count: 0
+    end
   end
 
   test "update saves a kind and drops one that doesn't apply" do

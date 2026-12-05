@@ -7,6 +7,8 @@
               errors: @invalid_setting.errors.full_messages.to_sentence)) %>
       <% end %>
 
+      <%= zakah_select_debts_note %>
+
       <% if !@surplus_first %>
         <p class="text-sm text-secondary"><%= t(".no_offsets") %></p>
       <% elsif @settings.empty? %>

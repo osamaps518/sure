@@ -7,7 +7,7 @@ en:
       mutual_fund: Mutual fund
       not_for_resale: My home, or land not bought to resell
       other: Something else
-      savings_gold: Gold kept as savings
+      savings_gold: Gold kept as savings (can't be valued yet)
       trading: Shares held for trading
       unknown: Mixed, or not sure
       worn_jewelry: Jewelry that is worn
@@ -41,8 +41,8 @@ en:
       missing_debt_offset: "%{account}: say whether it meets a personal need or is surplus."
       missing_fx_rate: "%{account}: no exchange rate for %{date}."
       missing_metal_quote: "%{metal} price unavailable for this date."
-      needs_gold_weight: "%{account} counts by its pure gold weight, which can't be entered yet."
-      needs_review: "%{account} has no settled ruling and needs review."
+      needs_gold_weight: "%{account} is valued by its pure gold weight. You can't enter that weight yet, so the estimate stays incomplete while this account is ticked."
+      needs_review: "%{account} has no settled ruling in this madhab yet. The estimate stays incomplete while this account is ticked."
       negative_cash: "%{account}: on %{date} its holdings are worth more than the account, so its cash is unknown."
       no_accounts_chosen: You haven't chosen your accounts yet.
       no_balance_history: "%{account} has no balance history yet."
@@ -52,6 +52,8 @@ en:
     lines:
       account: Account
       history_from: History from %{date}
+      pension_hint: If this is a pension, set its type in the account settings.
+      type_ruling: Decided by the account type.
       value: Value
       warning: Review
     not_enabled: Turn on Zakah in Settings → Preferences to see this page.
@@ -68,6 +70,7 @@ en:
       title: Zakah
     summary:
       completed_and_valued_on: Hawl completed and valued on %{date}.
+      first_year_only: This estimate covers only the first lunar year from your confirmed start date.
       hawl_complete: Hawl complete
       hawl_found: Found hawl start %{date}.
       hawl_progress: "%{elapsed} of %{days} days elapsed"

@@ -6,6 +6,14 @@ class Zakah::PriceHistory
   # Back off between page loads when the provider couldn't fill a range.
   RETRY_AFTER = 6.hours
 
+  # importing: a queued import will fill a missing window. retry_at: when a
+  # page load may queue again the windows a failed import left missing.
+  Status = Data.define(:importing, :retry_at) do
+    def initialize(importing: false, retry_at: nil)
+      super
+    end
+  end
+
   attr_reader :user, :today
 
   def self.recent_start(today) = today - 1.year
@@ -20,12 +28,13 @@ class Zakah::PriceHistory
 
   def import_if_missing
     missing = missing_windows
-    enqueue(missing) if missing.any?
-    importing?
-  end
+    return Status.new if missing.empty?
 
-  def importing?
-    Rails.cache.read_multi(*windows.keys.map { |window| key(:pending, window) }).any?
+    enqueue(missing)
+    return Status.new(importing: true) if pending_for?(missing)
+
+    attempts = Rails.cache.read_multi(*missing.map { |window| key(:attempt, window) }).values
+    Status.new(retry_at: attempts.map { |attempt| attempt.fetch(:retry_at) }.min)
   end
 
   def missing? = missing_windows.any?
@@ -77,11 +86,16 @@ class Zakah::PriceHistory
       end
     end
 
+    def pending_for?(missing)
+      Rails.cache.read_multi(*missing.map { |window| key(:pending, window) }).any?
+    end
+
     def enqueue(missing)
       claimed = []
       token = SecureRandom.uuid
       missing.each do |window|
-        next unless Rails.cache.write(key(:attempt, window), token, expires_in: RETRY_AFTER, unless_exist: true)
+        attempt = { token: token, retry_at: Time.current.utc + RETRY_AFTER }
+        next unless Rails.cache.write(key(:attempt, window), attempt, expires_in: RETRY_AFTER, unless_exist: true)
 
         claimed << window
         Rails.cache.write(key(:pending, window), token, expires_in: PENDING_TTL)
@@ -101,7 +115,7 @@ class Zakah::PriceHistory
           pending_key = key(:pending, window)
           attempt_key = key(:attempt, window)
           Rails.cache.delete(pending_key) if Rails.cache.read(pending_key) == token
-          Rails.cache.delete(attempt_key) if Rails.cache.read(attempt_key) == token
+          Rails.cache.delete(attempt_key) if Rails.cache.read(attempt_key)&.fetch(:token) == token
         end
       end
     end

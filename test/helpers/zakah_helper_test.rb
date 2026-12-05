@@ -24,6 +24,13 @@ class ZakahHelperTest < ActionView::TestCase
     assert_nil zakah_gap_action(Zakah::Gap.new(reason: :missing_debt_offset, subject: accounts(:property)))
   end
 
+  test "the account-type hint sits only beside a needs-review ruling" do
+    assert_includes zakah_ruling_hint(accounts(:crypto), :review), I18n.t("zakah.lines.type_ruling")
+    assert_nil zakah_ruling_hint(accounts(:depository), :full_balance)
+    assert_nil zakah_ruling_hint(accounts(:depository), :overdrawn)
+    assert_nil zakah_ruling_hint(accounts(:vehicle), :exempt)
+  end
+
   test "a gap about an amount reads without an account" do
     gap = Zakah::Gap.new(reason: :missing_amount, subject: :eligible_debt)
 
