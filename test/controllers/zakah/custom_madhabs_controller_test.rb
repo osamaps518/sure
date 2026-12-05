@@ -40,7 +40,7 @@ class Zakah::CustomMadhabsControllerTest < ActionDispatch::IntegrationTest
 
     assert_response :unprocessable_entity
     setting = @user.reload.zakah_setting
-    assert_equal "islamweb", setting.madhab
+    assert_equal "maliki", setting.madhab
     assert_equal({}, setting.custom_rules)
   end
 

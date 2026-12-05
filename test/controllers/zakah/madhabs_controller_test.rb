@@ -27,6 +27,17 @@ class Zakah::MadhabsControllerTest < ActionDispatch::IntegrationTest
     assert_equal "maliki", @user.reload.zakah_setting.madhab
   end
 
+  test "Islamweb can't be picked as a madhab" do
+    set_preferences("preview_features_enabled" => true, "zakah_enabled" => true)
+    ZakahSetting.create!(user: @user, madhab: "hanafi")
+
+    patch zakah_madhab_path, params: { zakah_setting: { madhab: "islamweb" } }
+
+    assert_redirected_to zakah_path
+    assert_equal I18n.t("zakah.madhabs.update.invalid"), flash[:alert]
+    assert_equal "hanafi", @user.reload.zakah_setting.madhab
+  end
+
   test "update is gated when zakah is off" do
     set_preferences("preview_features_enabled" => true, "zakah_enabled" => false)
 

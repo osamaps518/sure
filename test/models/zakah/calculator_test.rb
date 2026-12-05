@@ -6,13 +6,13 @@ class Zakah::CalculatorTest < ActiveSupport::TestCase
   include ZakahWalkTestHelper
 
   setup do
-    @islamweb = Zakah::Madhabs::Islamweb.new
+    @maliki = Zakah::Madhabs::Maliki.new
     @gap = Zakah::Gap.new(reason: :missing_fx_rate)
     @other_gap = Zakah::Gap.new(reason: :missing_metal_quote, subject: :gold)
   end
 
   test "surplus_first: no debt deducts nothing" do
-    net = Zakah::Calculator.net(breakdown(total: 20_000, debt: 0, surplus: 10_000), rules: @islamweb)
+    net = Zakah::Calculator.net(breakdown(total: 20_000, debt: 0, surplus: 10_000), rules: @maliki)
 
     assert_equal usd(0), net.deductible.amount
     assert_equal usd(0), net.surplus_applied.amount
@@ -20,7 +20,7 @@ class Zakah::CalculatorTest < ActiveSupport::TestCase
   end
 
   test "surplus_first: surplus covers the whole debt" do
-    net = Zakah::Calculator.net(breakdown(total: 20_000, debt: 8_000, surplus: 10_000), rules: @islamweb)
+    net = Zakah::Calculator.net(breakdown(total: 20_000, debt: 8_000, surplus: 10_000), rules: @maliki)
 
     assert_equal usd(0), net.deductible.amount
     assert_equal usd(8_000), net.surplus_applied.amount
@@ -28,7 +28,7 @@ class Zakah::CalculatorTest < ActiveSupport::TestCase
   end
 
   test "surplus_first: surplus covers part of the debt" do
-    net = Zakah::Calculator.net(breakdown(total: 20_000, debt: 15_000, surplus: 10_000), rules: @islamweb)
+    net = Zakah::Calculator.net(breakdown(total: 20_000, debt: 15_000, surplus: 10_000), rules: @maliki)
 
     assert_equal usd(5_000), net.deductible.amount
     assert_equal usd(10_000), net.surplus_applied.amount
@@ -36,7 +36,7 @@ class Zakah::CalculatorTest < ActiveSupport::TestCase
   end
 
   test "debt above the zakatable total leaves a Money zero" do
-    net = Zakah::Calculator.net(breakdown(total: 1_000, debt: 15_000, surplus: 0), rules: @islamweb)
+    net = Zakah::Calculator.net(breakdown(total: 1_000, debt: 15_000, surplus: 0), rules: @maliki)
 
     assert_kind_of Money, net.net.amount
     assert_equal usd(0), net.net.amount
@@ -66,21 +66,21 @@ class Zakah::CalculatorTest < ActiveSupport::TestCase
     Money.stubs(:strict_currency?).returns(false)
     mixed = breakdown(total: 100, debt: 0, surplus: 0).with(eligible_debt: Money.new(10, "EUR"))
 
-    assert_raises(Money::CurrencyMismatchError) { Zakah::Calculator.net(mixed, rules: @islamweb) }
+    assert_raises(Money::CurrencyMismatchError) { Zakah::Calculator.net(mixed, rules: @maliki) }
   end
 
   test "a foreign-currency amount anywhere in the breakdown raises" do
     Money.stubs(:strict_currency?).returns(false)
     stray = breakdown(total: 100, debt: 10, surplus: 0).with(earned_interest: Money.new(5, "EUR"))
 
-    assert_raises(Money::CurrencyMismatchError) { Zakah::Calculator.net(stray, rules: @islamweb) }
+    assert_raises(Money::CurrencyMismatchError) { Zakah::Calculator.net(stray, rules: @maliki) }
   end
 
   test "a gap does not hide a currency mismatch" do
     Money.stubs(:strict_currency?).returns(false)
     mixed = breakdown(total: 100, debt: 0, surplus: nil, gaps: [ @gap ]).with(eligible_debt: Money.new(10, "EUR"))
 
-    assert_raises(Money::CurrencyMismatchError) { Zakah::Calculator.net(mixed, rules: @islamweb) }
+    assert_raises(Money::CurrencyMismatchError) { Zakah::Calculator.net(mixed, rules: @maliki) }
   end
 
   test "comparing checks currencies before reporting incomplete" do
@@ -93,7 +93,7 @@ class Zakah::CalculatorTest < ActiveSupport::TestCase
   end
 
   test "breakdown gaps make both figures incomplete" do
-    net = Zakah::Calculator.net(breakdown(total: 20_000, debt: 0, surplus: 0, gaps: [ @gap ]), rules: @islamweb)
+    net = Zakah::Calculator.net(breakdown(total: 20_000, debt: 0, surplus: 0, gaps: [ @gap ]), rules: @maliki)
 
     assert_nil net.deductible.amount
     assert_nil net.net.amount
@@ -103,7 +103,7 @@ class Zakah::CalculatorTest < ActiveSupport::TestCase
   end
 
   test "a missing amount without a reason is incomplete, not an error" do
-    net = Zakah::Calculator.net(breakdown(total: 20_000, debt: nil, surplus: 0), rules: @islamweb)
+    net = Zakah::Calculator.net(breakdown(total: 20_000, debt: nil, surplus: 0), rules: @maliki)
 
     expected = [ Zakah::Gap.new(reason: :missing_amount, subject: :eligible_debt) ]
     assert_nil net.deductible.amount
@@ -122,7 +122,7 @@ class Zakah::CalculatorTest < ActiveSupport::TestCase
   end
 
   test "with no debt the surplus isn't read" do
-    net = Zakah::Calculator.net(breakdown(total: 20_000, debt: 0, surplus: nil), rules: @islamweb)
+    net = Zakah::Calculator.net(breakdown(total: 20_000, debt: 0, surplus: nil), rules: @maliki)
 
     assert_equal usd(0), net.deductible.amount
     assert_equal usd(0), net.surplus_applied.amount
@@ -135,7 +135,7 @@ class Zakah::CalculatorTest < ActiveSupport::TestCase
     unknown_total = breakdown(total: nil, debt: 1_000, surplus: 400, gaps: [ review ])
       .with(amount_gaps: { zakatable_total: [ review ], eligible_debt: [], surplus_assets: [] })
 
-    net = Zakah::Calculator.net(unknown_total, rules: @islamweb)
+    net = Zakah::Calculator.net(unknown_total, rules: @maliki)
 
     assert_equal usd(600), net.deductible.amount
     assert_equal usd(400), net.surplus_applied.amount
@@ -145,7 +145,7 @@ class Zakah::CalculatorTest < ActiveSupport::TestCase
     unknown_debt = breakdown(total: 20_000, debt: nil, surplus: 400, gaps: [ @gap ])
       .with(amount_gaps: { zakatable_total: [], eligible_debt: [ @gap ], surplus_assets: [] })
 
-    net = Zakah::Calculator.net(unknown_debt, rules: @islamweb)
+    net = Zakah::Calculator.net(unknown_debt, rules: @maliki)
 
     assert_equal [ @gap ], net.deductible.gaps
     assert_equal [ @gap ], net.surplus_applied.gaps
@@ -210,7 +210,7 @@ class Zakah::CalculatorTest < ActiveSupport::TestCase
   test "with no accounts chosen and missing prices the estimate is incomplete, never below nisab" do
     user = users(:family_admin)
     day = Date.current - 30
-    net = Zakah::Calculator.net(Zakah::NetWealth.new(user).on(day), rules: @islamweb)
+    net = Zakah::Calculator.net(Zakah::NetWealth.new(user).on(day), rules: @maliki)
 
     comparison = Zakah::Calculator.compare(net: net.net, nisab: Zakah::Nisab.new(user).on(day))
 
@@ -298,19 +298,19 @@ class Zakah::CalculatorTest < ActiveSupport::TestCase
     complete = Zakah::Calculator::Comparison.new(status: :at_or_above_nisab, gaps: [])
     incomplete = Zakah::Calculator::Comparison.new(status: :incomplete, gaps: [ @gap, @other_gap ])
 
-    result = Zakah::Calculator.result(hawl: hawl, comparison: complete, net: Zakah::Figure.known(usd(20_000)), rules: @islamweb)
+    result = Zakah::Calculator.result(hawl: hawl, comparison: complete, net: Zakah::Figure.known(usd(20_000)), rules: @maliki)
     assert_equal :incomplete, result.status
     assert_nil result.due
     assert_equal [ @gap ], result.gaps
 
-    merged = Zakah::Calculator.result(hawl: hawl, comparison: incomplete, net: Zakah::Figure.incomplete([ @gap ]), rules: @islamweb)
+    merged = Zakah::Calculator.result(hawl: hawl, comparison: incomplete, net: Zakah::Figure.incomplete([ @gap ]), rules: @maliki)
     assert_equal [ @gap, @other_gap ], merged.gaps
   end
 
   test "an incomplete comparison with a complete hawl is incomplete" do
     comparison = Zakah::Calculator::Comparison.new(status: :incomplete, gaps: [ @other_gap ])
     result = Zakah::Calculator.result(hawl: hawl_status(complete: true, anniversary_on: Date.new(2026, 3, 1)),
-                                      comparison: comparison, net: Zakah::Figure.known(usd(100)), rules: @islamweb)
+                                      comparison: comparison, net: Zakah::Figure.known(usd(100)), rules: @maliki)
 
     assert_equal :incomplete, result.status
     assert_nil result.due
@@ -332,7 +332,7 @@ class Zakah::CalculatorTest < ActiveSupport::TestCase
     net = Zakah::Figure.known(usd(100))
     comparison = Zakah::Calculator.compare(net: net, nisab: nisab_value(nil))
 
-    result = Zakah::Calculator.result(hawl: hawl, comparison: comparison, net: net, rules: @islamweb)
+    result = Zakah::Calculator.result(hawl: hawl, comparison: comparison, net: net, rules: @maliki)
 
     assert_equal :incomplete, result.status
     assert_equal [ Zakah::Gap.new(reason: :missing_anniversary), Zakah::Gap.new(reason: :missing_amount, subject: :nisab_threshold) ], result.gaps
@@ -341,11 +341,11 @@ class Zakah::CalculatorTest < ActiveSupport::TestCase
   test "no hawl date, no accounts chosen and missing prices give an incomplete result" do
     user = users(:family_admin)
     day = Date.current - 30
-    net = Zakah::Calculator.net(Zakah::NetWealth.new(user).on(day), rules: @islamweb)
+    net = Zakah::Calculator.net(Zakah::NetWealth.new(user).on(day), rules: @maliki)
     comparison = Zakah::Calculator.compare(net: net.net, nisab: Zakah::Nisab.new(user).on(day))
 
     result = Zakah::Calculator.result(hawl: Zakah::Hawl.new(user).status(day), comparison: comparison,
-                                      net: net.net, rules: @islamweb)
+                                      net: net.net, rules: @maliki)
 
     assert_equal :incomplete, result.status
     assert_nil result.due
@@ -355,9 +355,9 @@ class Zakah::CalculatorTest < ActiveSupport::TestCase
 
   private
     def result_from_valuation(hawl)
-      net = Zakah::Calculator.net(hawl.valuation_breakdown, rules: @islamweb).net
+      net = Zakah::Calculator.net(hawl.valuation_breakdown, rules: @maliki).net
       comparison = Zakah::Calculator.compare(net: net, nisab: hawl.valuation_nisab)
-      Zakah::Calculator.result(hawl: hawl, comparison: comparison, net: net, rules: @islamweb)
+      Zakah::Calculator.result(hawl: hawl, comparison: comparison, net: net, rules: @maliki)
     end
 
     def usd(amount) = Money.new(amount, "USD")
@@ -388,6 +388,6 @@ class Zakah::CalculatorTest < ActiveSupport::TestCase
     def result_for(net:, nisab:, hawl: hawl_status(complete: true, anniversary_on: Date.new(2026, 3, 1)))
       net_figure = Zakah::Figure.known(usd(net))
       comparison = Zakah::Calculator.compare(net: net_figure, nisab: nisab_value(usd(nisab)))
-      Zakah::Calculator.result(hawl: hawl, comparison: comparison, net: net_figure, rules: @islamweb)
+      Zakah::Calculator.result(hawl: hawl, comparison: comparison, net: net_figure, rules: @maliki)
     end
 end

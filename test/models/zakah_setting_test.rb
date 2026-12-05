@@ -1,15 +1,22 @@
 require "test_helper"
 
 class ZakahSettingTest < ActiveSupport::TestCase
-  test "defaults to Islamweb" do
+  test "defaults to Maliki" do
     setting = ZakahSetting.create!(user: users(:family_admin))
 
-    assert_equal "islamweb", setting.madhab
-    assert_instance_of Zakah::Madhabs::Islamweb, setting.rules
+    assert_equal "maliki", setting.madhab
+    assert_instance_of Zakah::Madhabs::Maliki, setting.rules
   end
 
   test "rejects an unknown madhab" do
     setting = ZakahSetting.new(user: users(:family_admin), madhab: "unknown")
+
+    assert_not setting.valid?
+    assert setting.errors.of_kind?(:madhab, :inclusion)
+  end
+
+  test "Islamweb is a fatwa source, not a madhab to follow" do
+    setting = ZakahSetting.new(user: users(:family_admin), madhab: "islamweb")
 
     assert_not setting.valid?
     assert setting.errors.of_kind?(:madhab, :inclusion)

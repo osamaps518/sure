@@ -40,7 +40,7 @@ class Zakah::NetWealth
   # - value: Money in the family currency, nil when it can't be valued: what
   #   a zakatable asset adds (only its cash under :cash_only), the market value
   #   of any other asset, the amount owed on a debt.
-  # - ruling_key indexes the madhab's asset rulings (Zakah::Madhabs::Islamweb#assets);
+  # - ruling_key indexes the madhab's asset rulings (Zakah::Madhabs::Base#assets);
   #   treatment is that ruling's value, :debt for a liability, :overdrawn for an
   #   overdrawn asset in Breakdown#owed_lines, nil while unknown.
   # - history_starts_on: the date of the account's first balance row.

@@ -63,7 +63,7 @@ class Zakah::AccountsControllerTest < ActionDispatch::IntegrationTest
 
   test "without surplus-first debts the form doesn't ask for exempt assets" do
     set_preferences("preview_features_enabled" => true, "zakah_enabled" => true)
-    Zakah::Madhabs::Islamweb.any_instance.stubs(:debts).returns(Zakah::Ruling.new(value: { method: :full }, sources: []))
+    Zakah::Madhabs::Maliki.any_instance.stubs(:debts).returns(Zakah::Ruling.new(value: { method: :full }, sources: []))
 
     get edit_zakah_accounts_path, headers: { "Turbo-Frame" => "modal" }
 

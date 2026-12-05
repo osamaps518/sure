@@ -139,7 +139,7 @@ class Zakah::DebtsControllerTest < ActionDispatch::IntegrationTest
   test "a madhab that doesn't set debt against surplus asks nothing" do
     enable_zakah
     tick(:vehicle)
-    Zakah::Madhabs::Islamweb.any_instance.stubs(:debts).returns(Zakah::Ruling.new(value: { method: :full }, sources: []))
+    Zakah::Madhabs::Maliki.any_instance.stubs(:debts).returns(Zakah::Ruling.new(value: { method: :full }, sources: []))
 
     get edit_zakah_debts_path
     assert_select "p", text: I18n.t("zakah.debts.edit.no_offsets")

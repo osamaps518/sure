@@ -10,7 +10,7 @@ class Zakah::HawlViewTest < ActionView::TestCase
   setup do
     @user = users(:family_admin)
     travel_to_family_day(@user, HAWL_TODAY)
-    @rules = Zakah::Madhabs::Islamweb.new
+    @rules = Zakah::Madhabs::Maliki.new
     Current.stubs(:family).returns(families(:dylan_family))
     families(:dylan_family).stubs(:date_format).returns("%d.%m.%Y")
   end

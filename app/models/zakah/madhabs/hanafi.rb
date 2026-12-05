@@ -1,5 +1,5 @@
-# The Hanafi school. Everything else follows Islamweb.
-class Zakah::Madhabs::Hanafi < Zakah::Madhabs::Islamweb
+# The Hanafi school. The other rulings are shared (Zakah::Madhabs::Base).
+class Zakah::Madhabs::Hanafi < Zakah::Madhabs::Base
   # Worn jewelry is zakatable. It counts at the account's value, because the
   # app can't take gold by weight yet.
   def worn_jewelry = ruling(:market_value, "en/82925")

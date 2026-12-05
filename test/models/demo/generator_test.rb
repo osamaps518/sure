@@ -287,7 +287,7 @@ class Demo::GeneratorTest < ActiveSupport::TestCase
     @admin_user.reload
     assert @admin_user.zakah_enabled?
     setting = @admin_user.zakah_setting
-    assert_equal "islamweb", setting.madhab
+    assert_equal "maliki", setting.madhab
     assert setting.hawl_confirmed_at
     assert_operator setting.hawl_start_on, :<, 354.days.ago.to_date, "the demo hawl must be complete"
 

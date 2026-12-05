@@ -8,8 +8,8 @@ class Zakah::Madhabs::FourMadhabsTest < ActiveSupport::TestCase
     "hanbali" => { worn_jewelry: :exempt, debts: :full, break_below_nisab: :any_day }
   }.freeze
 
-  test "each school differs from Islamweb only on jewelry, debts and the hawl break" do
-    islamweb = Zakah::Madhabs::Islamweb.new
+  test "the schools differ only on jewelry, debts and the hawl break" do
+    maliki = Zakah::Madhabs::Maliki.new
 
     RULES.each do |key, expected|
       profile = Zakah::Madhab.for(key)
@@ -17,11 +17,20 @@ class Zakah::Madhabs::FourMadhabsTest < ActiveSupport::TestCase
       assert_equal expected[:worn_jewelry], profile.assets.fetch(:worn_jewelry).value, key
       assert_equal expected[:debts], profile.debts.value.fetch(:method), key
       assert_equal expected[:break_below_nisab], profile.hawl.value.fetch(:break_below_nisab), key
-      assert_equal islamweb.assets.except(:worn_jewelry).transform_values(&:value),
+      assert_equal maliki.assets.except(:worn_jewelry).transform_values(&:value),
                    profile.assets.except(:worn_jewelry).transform_values(&:value), key
-      assert_equal islamweb.debts.value.except(:method), profile.debts.value.except(:method), key
-      assert_equal islamweb.hawl.value.except(:break_below_nisab), profile.hawl.value.except(:break_below_nisab), key
-      assert_equal [ islamweb.rate.value, islamweb.nisab.value ], [ profile.rate.value, profile.nisab.value ], key
+      assert_equal maliki.debts.value.except(:method), profile.debts.value.except(:method), key
+      assert_equal maliki.hawl.value.except(:break_below_nisab), profile.hawl.value.except(:break_below_nisab), key
+      assert_equal [ maliki.rate.value, maliki.nisab.value ], [ profile.rate.value, profile.nisab.value ], key
+    end
+  end
+
+  test "the shared base gives none of the three rules, so each school gives its own" do
+    base = Zakah::Madhabs::Base.new
+
+    %i[worn_jewelry debt_method hawl_break].each do |rule|
+      assert_raises(NotImplementedError) { base.public_send(rule) }
+      RULES.each_key { |key| assert_equal Zakah::Madhab::REGISTRY.fetch(key), Zakah::Madhab.for(key).method(rule).owner.name }
     end
   end
 

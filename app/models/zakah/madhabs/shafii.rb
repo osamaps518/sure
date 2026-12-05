@@ -1,5 +1,5 @@
-# The Shafi'i school. Everything else follows Islamweb.
-class Zakah::Madhabs::Shafii < Zakah::Madhabs::Islamweb
+# The Shafi'i school. The other rulings are shared (Zakah::Madhabs::Base).
+class Zakah::Madhabs::Shafii < Zakah::Madhabs::Base
   def worn_jewelry = majority_worn_jewelry
 
   # The school's preferred view (al-azhar): debt never blocks zakah.

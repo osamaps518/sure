@@ -134,12 +134,12 @@ module ZakahHelper
     items
   end
 
-  # One line under a card when the rules followed differ from Islamweb's on a
-  # rule (worn_jewelry, debt_method or hawl_break): what the rule is, whose
-  # view it is, and its sources.
+  # One line under a card when the rules followed differ from the default
+  # madhab's on a rule (worn_jewelry, debt_method or hawl_break): what the rule
+  # is, whose view it is, and its sources.
   def zakah_rule_note(rules, rule)
     ruling = rules.public_send(rule)
-    return if ruling.value == Zakah::Madhabs::Islamweb.new.public_send(rule).value
+    return if ruling.value == Zakah::Madhab.for(ZakahSetting.column_defaults.fetch("madhab")).public_send(rule).value
 
     view = (rules.custom? ? rules.holders(rule) : [ rules.key ]).map { |key| zakah_madhab_name(key) }.to_sentence
     who = t(rules.custom? ? "zakah.rule_notes.your_choice" : "zakah.rule_notes.madhab_view", view: view)

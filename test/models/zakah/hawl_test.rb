@@ -104,9 +104,9 @@ class Zakah::HawlTest < ActiveSupport::TestCase
   end
 
   test "an unsupported break rule raises even without quotes or a saved start" do
-    ruling = Zakah::Madhabs::Islamweb.new.hawl
+    ruling = Zakah::Madhabs::Maliki.new.hawl
     unsupported = ruling.with(value: ruling.value.merge(break_below_nisab: :ends_only))
-    Zakah::Madhabs::Islamweb.any_instance.stubs(:hawl).returns(unsupported)
+    Zakah::Madhabs::Maliki.any_instance.stubs(:hawl).returns(unsupported)
 
     error = assert_raises(ArgumentError) { @hawl.status(@day) }
     assert_includes error.message, "unknown break_below_nisab: :ends_only"
@@ -192,7 +192,7 @@ class Zakah::HawlTest < ActiveSupport::TestCase
     assert_equal saved, setting.reload.attributes.slice("hawl_start_on", "hawl_confirmed_at")
   end
 
-  test "a dip below nisab with wealth left resets under Islamweb but not under Hanafi" do
+  test "a dip below nisab with wealth left resets under Maliki but not under Hanafi" do
     start = HAWL_START_ON
     today = start + 5
     travel_to_family_day(@user, today)
@@ -482,7 +482,7 @@ class Zakah::HawlTest < ActiveSupport::TestCase
     end
 
     def assert_500_due(status)
-      rules = Zakah::Madhabs::Islamweb.new
+      rules = Zakah::Madhabs::Maliki.new
       net = Zakah::Calculator.net(status.valuation_breakdown, rules: rules).net
       comparison = Zakah::Calculator.compare(net: net, nisab: status.valuation_nisab)
       result = Zakah::Calculator.result(hawl: status, comparison: comparison, net: net, rules: rules)

@@ -170,7 +170,7 @@ class Zakah::SummaryViewTest < ActionView::TestCase
       result = Zakah::Calculator::Result.new(status: status, due: due, anniversary_on: hawl.anniversary_on, gaps: [])
       gap_groups = ZakahHelper::STEP_ORDER.index_with { |step| { owned: owned.fetch(step, []), inherited: [] } }
 
-      render partial: "zakah/summary", locals: { result: result, rules: Zakah::Madhabs::Islamweb.new, net: net,
+      render partial: "zakah/summary", locals: { result: result, rules: Zakah::Madhabs::Maliki.new, net: net,
                                                 nisab: nisab, hawl: hawl, today: @today, gap_groups: gap_groups,
                                                 preparing_prices: preparing_prices }
     end

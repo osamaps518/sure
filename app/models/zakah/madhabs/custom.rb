@@ -1,12 +1,12 @@
 # The user's own rules: for each rule the madhabs differ on, one of the views
 # a madhab holds. Each choice takes its value and sources from the first madhab
-# listed for it, so a source is never copied. A rule left unchosen, and every
-# other ruling, stays as in Islamweb.
-class Zakah::Madhabs::Custom < Zakah::Madhabs::Islamweb
+# listed for it, so a source is never copied. A rule left unchosen follows the
+# default madhab; every other ruling is shared (Zakah::Madhabs::Base).
+class Zakah::Madhabs::Custom < Zakah::Madhabs::Base
   # rule => option => the madhabs holding it.
   OPTIONS = {
     "worn_jewelry" => { "counted" => %w[hanafi], "exempt" => %w[maliki shafii hanbali] },
-    "debt_method" => { "full" => %w[hanafi hanbali], "surplus_first" => %w[maliki islamweb], "none" => %w[shafii] },
+    "debt_method" => { "full" => %w[hanafi hanbali], "surplus_first" => %w[maliki], "none" => %w[shafii] },
     "hawl_break" => { "any_day" => %w[maliki shafii hanbali], "at_ends" => %w[hanafi] }
   }.freeze
 
@@ -41,14 +41,16 @@ class Zakah::Madhabs::Custom < Zakah::Madhabs::Islamweb
     OPTIONS.fetch(rule.to_s)[option] if option
   end
 
-  def worn_jewelry = chosen(:worn_jewelry) || super
+  def worn_jewelry = chosen(:worn_jewelry) || default_madhab.worn_jewelry
 
-  def debt_method = chosen(:debt_method) || super
+  def debt_method = chosen(:debt_method) || default_madhab.debt_method
 
-  def hawl_break = chosen(:hawl_break) || super
+  def hawl_break = chosen(:hawl_break) || default_madhab.hawl_break
 
   private
     def chosen(rule)
       self.class.option_ruling(rule.to_s, @choices[rule.to_s]) if holders(rule)
     end
+
+    def default_madhab = @default_madhab ||= Zakah::Madhab.for(ZakahSetting.column_defaults.fetch("madhab"))
 end

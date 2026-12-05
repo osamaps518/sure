@@ -13,7 +13,7 @@ en:
       worn_jewelry: Jewelry that is worn
     custom_madhabs:
       edit:
-        description: Choose a view for each rule the madhabs differ on. Everything else follows Islamweb.
+        description: Choose a view for each rule the madhabs differ on here. The app applies the same rulings to everything else.
         name: Name
         option: "%{option} (%{holders})"
         options:
@@ -106,7 +106,6 @@ en:
       names:
         hanafi: Hanafi
         hanbali: Hanbali
-        islamweb: Islamweb
         maliki: Maliki
         shafii: Shafi'i
       update:

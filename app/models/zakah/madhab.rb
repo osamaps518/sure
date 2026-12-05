@@ -1,6 +1,6 @@
 # The madhabs a user can follow. A ruling's value is one of a closed set of
-# options the code reading it implements; a new madhab is a class choosing
-# among them plus an entry here:
+# options the code reading it implements; a new madhab is a
+# Zakah::Madhabs::Base subclass choosing among them plus an entry here:
 #   debts[:method]           :surplus_first, :full, :none     (Zakah::Calculator.net)
 #   nisab[:basis]            :lower, :gold, :silver
 #   hawl[:calendar]          a Zakah::Calendar key, such as :umm_al_qura
@@ -13,7 +13,6 @@
 # the user's ZakahSetting (Zakah::Madhabs::Custom).
 module Zakah::Madhab
   REGISTRY = {
-    "islamweb" => "Zakah::Madhabs::Islamweb",
     "hanafi" => "Zakah::Madhabs::Hanafi",
     "maliki" => "Zakah::Madhabs::Maliki",
     "shafii" => "Zakah::Madhabs::Shafii",

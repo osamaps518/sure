@@ -1,5 +1,5 @@
-# The Hanbali school. Everything else follows Islamweb.
-class Zakah::Madhabs::Hanbali < Zakah::Madhabs::Islamweb
+# The Hanbali school. The other rulings are shared (Zakah::Madhabs::Base).
+class Zakah::Madhabs::Hanbali < Zakah::Madhabs::Base
   def worn_jewelry = majority_worn_jewelry
 
   # Debt is paid first, and zakah is due on the rest: deducted in full.

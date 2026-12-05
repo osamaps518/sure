@@ -1,8 +1,7 @@
-# Islamweb's fatwas: the default profile. Islamweb picks across schools (Imam
-# Malik's view on debts, the majority's on combining wealth), so each ruling
-# cites the fatwa it follows. The four schools' profiles inherit from it and
-# override only worn_jewelry, debt_method and hawl_break.
-class Zakah::Madhabs::Islamweb
+# The rulings the madhabs in the app share. It is not a madhab: each school
+# subclasses it and gives the three rules they differ on (worn_jewelry,
+# debt_method and hawl_break). The shared rulings cite Islamweb fatwas.
+class Zakah::Madhabs::Base
   # The Zakah::Madhab key, or "custom" for the user's own rules.
   def key = Zakah::Madhab::REGISTRY.key(self.class.name)
 
@@ -59,14 +58,19 @@ class Zakah::Madhabs::Islamweb
                  [ source("en/49483") ], hawl_break.sources, "ar/364963", "ar/140040", "ar/140241", "ar/288091")
   end
 
-  # The three rules the madhabs in the app differ on. Each cites only its own sources.
-  def worn_jewelry = ruling(:exempt, "en/516292")
+  # The three rules the madhabs in the app differ on. Each school gives all
+  # three, citing only that rule's sources.
+  def worn_jewelry
+    raise NotImplementedError
+  end
 
-  # Debt is set against surplus non-zakatable assets first, never against personal need.
-  def debt_method = ruling(:surplus_first, "en/298531", "en/116828")
+  def debt_method
+    raise NotImplementedError
+  end
 
-  # A valued day below nisab after the start and through its first anniversary resets the hawl.
-  def hawl_break = ruling(:any_day, "en/151353")
+  def hawl_break
+    raise NotImplementedError
+  end
 
   private
     # Each source is an Islamweb label such as "en/470932", or a Zakah::Source.
@@ -101,5 +105,6 @@ class Zakah::Madhabs::Islamweb
     # The Maliki, Shafi'i and Hanbali view on the two rules where Hanafi differs.
     def majority_worn_jewelry = ruling(:exempt, "ar/208903", "en/516292")
 
+    # A valued day below nisab after the start and through its first anniversary resets the hawl.
     def majority_hawl_break = ruling(:any_day, "en/151353", islamonline_hawl)
 end

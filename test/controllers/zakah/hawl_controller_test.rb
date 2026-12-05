@@ -110,7 +110,7 @@ class Zakah::HawlControllerTest < ActionDispatch::IntegrationTest
 
     assert_redirected_to zakah_path
     assert_equal Date.new(2025, 6, 26), setting.reload.hawl_start_on
-    assert_equal "islamweb", setting.madhab
+    assert_equal "maliki", setting.madhab
     assert_equal @user, setting.user
     assert_equal Date.new(2024, 1, 1), other.reload.hawl_start_on
     assert_nil other.hawl_confirmed_at
@@ -152,7 +152,7 @@ class Zakah::HawlControllerTest < ActionDispatch::IntegrationTest
     confirmed_at = 1.day.ago.change(usec: 0)
     setting = ZakahSetting.create!(user: @user, hawl_start_on: start_on, hawl_confirmed_at: confirmed_at)
 
-    patch zakah_hawl_path, params: { zakah_setting: { madhab: "islamweb" } }
+    patch zakah_hawl_path, params: { zakah_setting: { madhab: "maliki" } }
 
     assert_response :bad_request
     assert_equal start_on, setting.reload.hawl_start_on
