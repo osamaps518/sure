@@ -1,0 +1,32 @@
+---
+en:
+  zakah:
+    calculations:
+      show:
+        accounts:
+          not_counted: 'Not counted: %{accounts}'
+          title: Your zakatable accounts
+        debts:
+          title: Debts
+        description: Each step from your accounts to the zakah due, with the fatwa behind it.
+        hawl:
+          anniversary_on: Anniversary
+          held: No valued day between them fell below nisab.
+          start_on: Hawl started
+          title: Hawl
+        net:
+          amount: Net zakatable wealth
+          explanation: Total zakatable wealth minus the debts deducted.
+          title: Net wealth
+        nisab:
+          metal_value: "%{grams} g × %{price} per gram (price of %{date}) = %{amount}"
+          reached: Your net wealth is at or above the nisab.
+          title: Nisab
+        not_due: No zakah is due yet, so there is no calculation to show.
+        rate:
+          formula: "%{net} × %{rate}"
+          title: Zakah due
+        title: How was this calculated?
+        total:
+          amount: Total
+          title: Total zakatable wealth

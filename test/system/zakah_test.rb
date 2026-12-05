@@ -111,6 +111,27 @@ class ZakahTest < ApplicationSystemTestCase
     end
   end
 
+  test "the zakah due opens how it was calculated" do
+    travel_to_family_day(@user, HAWL_TODAY)
+    seed_anniversary_example(@user)
+    @user.create_zakah_setting!.confirm_hawl_start(HAWL_START_ON)
+    enable_zakah
+    sign_in @user
+    visit zakah_path
+
+    within("[data-zakah-step=result]") { click_link I18n.t("zakah.result.how_calculated") }
+
+    within("dialog[open]") do
+      assert_text I18n.t("zakah.calculations.show.title")
+      within("[data-zakah-calculation=net]") { assert_text "$20,000.00" }
+      within("[data-zakah-calculation=nisab]") { assert_text "The nisab is $595.00" }
+      within("[data-zakah-calculation=rate]") do
+        assert_text "$20,000.00 × 2.5%"
+        assert_text "$500.00"
+      end
+    end
+  end
+
   private
     def enable_zakah
       @user.update!(preferences: @user.preferences.merge("zakah_enabled" => true))

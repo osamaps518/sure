@@ -1,0 +1,122 @@
+<%= render DS::Dialog.new(width: "lg", disable_frame: !turbo_frame_request?) do |dialog| %>
+  <% dialog.with_header(title: t("zakah.calculations.show.title"), subtitle: t("zakah.calculations.show.description")) %>
+  <% dialog.with_body do %>
+    <% statement = @statement %>
+    <% result = statement.result %>
+    <% if result.status == :due %>
+      <% rules = statement.rules %>
+      <% breakdown = statement.breakdown %>
+      <% net = statement.net %>
+      <% nisab = statement.nisab %>
+      <% hawl = statement.hawl %>
+      <ol class="space-y-5">
+        <li>
+          <%= render "zakah/calculations/part", key: "accounts", title: t("zakah.calculations.show.accounts.title") do %>
+            <% statement.counted_lines.each do |line| %>
+              <div class="space-y-0.5" data-zakah-calculation-account="<%= line.account.id %>">
+                <dl>
+                  <%= render DS::DetailRow.new(label: line.account.name, value: zakah_amount(line.value),
+                                               value_class: "tabular-nums privacy-sensitive") %>
+                </dl>
+                <p class="flex flex-wrap gap-x-2 text-xs">
+                  <span class="text-secondary"><%= zakah_treatment_label(line.treatment) %></span>
+                  <%= render "zakah/sources", sources: zakah_line_sources(line, rules) %>
+                </p>
+              </div>
+            <% end %>
+            <% if statement.uncounted_lines.any? %>
+              <p class="text-xs text-secondary" data-zakah-calculation="not_counted">
+                <%= t("zakah.calculations.show.accounts.not_counted", accounts: statement.uncounted_lines.map { |line| line.account.name }.to_sentence) %>
+              </p>
+            <% end %>
+          <% end %>
+        </li>
+
+        <li>
+          <%= render "zakah/calculations/part", key: "total", title: t("zakah.calculations.show.total.title"), sources: rules.combine_for_nisab.sources do %>
+            <dl>
+              <%= render DS::DetailRow.new(label: t("zakah.calculations.show.total.amount"), value: format_money(breakdown.zakatable_total),
+                                           value_class: "tabular-nums privacy-sensitive") %>
+            </dl>
+          <% end %>
+        </li>
+
+        <li>
+          <%= render "zakah/calculations/part", key: "debts", title: t("zakah.calculations.show.debts.title"), sources: rules.debts.sources do %>
+            <dl class="space-y-1">
+              <%= render DS::DetailRow.new(label: t("zakah.debts.eligible_debt"), value: zakah_amount(breakdown.eligible_debt),
+                                           value_class: "tabular-nums privacy-sensitive") %>
+              <% if zakah_surplus_first?(rules) %>
+                <%= render DS::DetailRow.new(label: t("zakah.debts.surplus_applied"), value: zakah_amount(net.surplus_applied.amount),
+                                             value_class: "tabular-nums privacy-sensitive") %>
+              <% end %>
+              <%= render DS::DetailRow.new(label: t("zakah.debts.deducted"), value: zakah_amount(net.deductible.amount),
+                                           value_class: "tabular-nums privacy-sensitive") %>
+            </dl>
+          <% end %>
+        </li>
+
+        <li>
+          <%= render "zakah/calculations/part", key: "net", title: t("zakah.calculations.show.net.title") do %>
+            <p class="text-xs text-secondary"><%= t("zakah.calculations.show.net.explanation") %></p>
+            <dl>
+              <%= render DS::DetailRow.new(label: t("zakah.calculations.show.net.amount"), value: format_money(net.net.amount),
+                                           value_class: "tabular-nums privacy-sensitive") %>
+            </dl>
+          <% end %>
+        </li>
+
+        <li>
+          <%= render "zakah/calculations/part", key: "nisab", title: t("zakah.calculations.show.nisab.title"), sources: rules.nisab.sources do %>
+            <dl class="space-y-1">
+              <% nisab.metal_values.each do |value| %>
+                <% if value.amount %>
+                  <%= render DS::DetailRow.new(label: t("zakah.metals.#{value.metal}"), value_class: "tabular-nums",
+                                               data: { zakah_calculation_metal: value.metal }) do |row| %>
+                    <% row.with_value do %>
+                      <%= t("zakah.calculations.show.nisab.metal_value", grams: value.grams, price: format_money(value.per_gram),
+                            date: format_date(value.quoted_on), amount: format_money(value.amount)) %>
+                    <% end %>
+                  <% end %>
+                <% else %>
+                  <%= render DS::DetailRow.new(label: t("zakah.metals.#{value.metal}"), value: t("zakah.nisab.no_price"),
+                                               value_class: "text-secondary", data: { zakah_calculation_metal: value.metal }) %>
+                <% end %>
+              <% end %>
+            </dl>
+            <p class="text-sm text-primary">
+              <%= t("zakah.nisab.threshold.#{rules.nisab.value.fetch(:basis)}",
+                    amount: format_money(nisab.threshold), metal: t("zakah.nisab.basis.#{nisab.basis}")) %>
+            </p>
+            <p class="text-xs text-secondary"><%= t("zakah.calculations.show.nisab.reached") %></p>
+          <% end %>
+        </li>
+
+        <li>
+          <%= render "zakah/calculations/part", key: "hawl", title: t("zakah.calculations.show.hawl.title"), sources: rules.hawl.sources do %>
+            <dl class="space-y-1">
+              <% if hawl.confirmed_start_on %>
+                <%= render DS::DetailRow.new(label: t("zakah.calculations.show.hawl.start_on"), value: zakah_date(hawl.confirmed_start_on, hawl.confirmed_start_hijri)) %>
+              <% end %>
+              <%= render DS::DetailRow.new(label: t("zakah.calculations.show.hawl.anniversary_on"), value: zakah_date(hawl.anniversary_on, hawl.anniversary_hijri)) %>
+            </dl>
+            <p class="text-xs text-secondary"><%= t("zakah.calculations.show.hawl.held") %></p>
+          <% end %>
+        </li>
+
+        <li>
+          <%= render "zakah/calculations/part", key: "rate", title: t("zakah.calculations.show.rate.title"), sources: rules.rate.sources do %>
+            <dl>
+              <%= render DS::DetailRow.new(label: t("zakah.calculations.show.rate.formula", net: format_money(net.net.amount), rate: zakah_rate(rules)),
+                                           value: format_money(result.due), value_class: "font-semibold text-primary tabular-nums privacy-sensitive",
+                                           class: "privacy-sensitive") %>
+            </dl>
+            <p class="text-xs text-secondary"><%= t("zakah.result.valued_on", date: l(result.anniversary_on, format: :long)) %></p>
+          <% end %>
+        </li>
+      </ol>
+    <% else %>
+      <p class="text-sm text-secondary" data-zakah-calculation="not_due"><%= t("zakah.calculations.show.not_due") %></p>
+    <% end %>
+  <% end %>
+<% end %>

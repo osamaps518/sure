@@ -27,6 +27,9 @@ module ZakahHelper
 
   def zakah_surplus_first?(rules) = rules.debts.value.fetch(:method) == :surplus_first
 
+  # The zakah rate as a percentage, such as 2.5%.
+  def zakah_rate(rules) = number_to_percentage(rules.rate.value * 100, precision: 2, strip_insignificant_zeros: true)
+
   def zakah_debt_offset_options
     ZakahAccountSetting::DEBT_OFFSETS.map { |offset| [ t("zakah.debt_offsets.#{offset}"), offset ] }
   end

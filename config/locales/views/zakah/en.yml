@@ -71,6 +71,7 @@ en:
       below_nisab: Below nisab — no zakah is due.
       below_today: Below nisab today. No zakah is due for the current hawl.
       hawl_pending: Hawl completes on %{date}.
+      how_calculated: How was this calculated?
       rate_of_net: "%{rate} of the net zakatable wealth held that day."
       title: Zakah due
       valued_on: Valued on %{date}

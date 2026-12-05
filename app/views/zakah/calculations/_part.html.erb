@@ -1,0 +1,14 @@
+<%# locals: (key:, title:, sources: []) %>
+<% body = yield %>
+<section class="space-y-2" data-zakah-calculation="<%= key %>" aria-labelledby="zakah-calculation-<%= key %>-title">
+  <h3 id="zakah-calculation-<%= key %>-title" class="text-sm font-medium text-primary"><%= title %></h3>
+
+  <%= body %>
+
+  <% if sources.any? %>
+    <p class="flex flex-wrap items-baseline gap-x-3 gap-y-1 text-xs">
+      <span class="text-secondary"><%= t("zakah.step.sources") %></span>
+      <%= render "zakah/sources", sources: sources %>
+    </p>
+  <% end %>
+</section>
