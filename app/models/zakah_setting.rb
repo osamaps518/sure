@@ -2,10 +2,23 @@
 class ZakahSetting < ApplicationRecord
   belongs_to :user
 
-  validates :madhab, inclusion: { in: -> { Zakah::Madhab.keys } }
+  validates :madhab, inclusion: { in: -> { Zakah::Madhab.keys + [ Zakah::Madhab::CUSTOM ] } }
+  validates :custom_madhab_name, length: { maximum: 50 }
   validate :hawl_start_on_is_valid
+  validate :custom_rules_are_known
 
-  def rules = Zakah::Madhab.for(madhab)
+  normalizes :custom_madhab_name, with: ->(name) { name.strip.presence }
+
+  def rules
+    madhab == Zakah::Madhab::CUSTOM ? Zakah::Madhabs::Custom.new(custom_rules) : Zakah::Madhab.for(madhab)
+  end
+
+  # The choices the custom rules form shows: the saved ones, and for any rule
+  # not chosen yet, the view of the madhab the user follows.
+  def custom_choices
+    base = madhab == Zakah::Madhab::CUSTOM ? ZakahSetting.column_defaults.fetch("madhab") : madhab
+    Zakah::Madhabs::Custom.choices_of(base).merge(custom_rules)
+  end
 
   # The user's own hawl start date, stamped as confirmed now; a blank date
   # clears both, so the page falls back to the date it finds.
@@ -23,5 +36,9 @@ class ZakahSetting < ApplicationRecord
       elsif hawl_start_on && hawl_start_on > Date.current
         errors.add(:hawl_start_on, :in_future)
       end
+    end
+
+    def custom_rules_are_known
+      errors.add(:custom_rules, :invalid) unless Zakah::Madhabs::Custom.valid_choices?(custom_rules)
     end
 end

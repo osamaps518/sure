@@ -1,11 +1,12 @@
 <% gap_groups = zakah_gap_groups(breakdown: @breakdown, net: @net, nisab: @nisab, comparison: @comparison,
                                  hawl: @hawl, history: @hawl_history, result: @result, preparing_prices: @prices.importing) %>
 <div class="@container space-y-6 pb-6 lg:pb-12" data-controller="zakah-disclosures">
-  <header>
+  <header class="flex flex-wrap items-end justify-between gap-4">
     <div class="flex items-center gap-2">
       <h1 class="text-2xl font-semibold text-primary"><%= t(".title") %></h1>
       <%= render DS::Pill.new(label: t("shared.preview"), size: :md) %>
     </div>
+    <%= render "zakah/madhab_picker", setting: @setting %>
   </header>
 
   <%= render "zakah/summary", result: @result, net: @net.net.amount, nisab: @nisab, hawl: @hawl, rules: @rules,
@@ -17,7 +18,7 @@
          total: { breakdown: @breakdown },
          debts: { breakdown: @breakdown, net: @net, rules: @rules },
          nisab: { nisab: @nisab, rules: @rules, prices: @prices },
-         hawl: { hawl: @hawl, history: @hawl_history }
+         hawl: { hawl: @hawl, history: @hawl_history, rules: @rules }
        } %>
     <% ZakahHelper::STEP_ORDER.each do |key| %>
       <li><%= render "zakah/#{key}", **steps.fetch(key), gap_groups: gap_groups %></li>

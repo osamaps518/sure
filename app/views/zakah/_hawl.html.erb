@@ -1,6 +1,7 @@
-<%# locals: (hawl:, history:, gap_groups:) %>
+<%# locals: (hawl:, history:, rules:, gap_groups:) %>
 <%= render "zakah/step", key: :hawl, title: t("zakah.hawl.title"), figure: zakah_hawl_figure(hawl), gap_groups: gap_groups do %>
   <p class="text-sm text-secondary"><%= t("zakah.hawl.explanation") %></p>
+  <%= zakah_rule_note(rules, :hawl_break) %>
 
   <% if (drop = hawl.reset) %>
     <div data-zakah-hawl="reset">

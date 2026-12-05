@@ -21,12 +21,17 @@
       <%= render DS::DetailRow.new(label: t("zakah.debts.deducted"), value: deducted, value_class: "privacy-sensitive") %>
     </dl>
 
+    <% unless zakah_surplus_first?(rules) %>
+      <p class="text-sm text-secondary" data-zakah-debt-method><%= t("zakah.debts.method.#{rules.debts.value.fetch(:method)}") %></p>
+    <% end %>
+
     <% if rules.debts.value[:interest_owed] == :not_deducted %>
       <%= render DS::Note.new do %>
         <p><%= t("zakah.debts.interest_owed_note") %></p>
       <% end %>
     <% end %>
   <% end %>
+  <%= zakah_rule_note(rules, :debt_method) %>
 
   <%= render DS::Link.new(text: t("zakah.debts.open_form"), href: edit_zakah_debts_path, variant: :secondary, frame: :modal) %>
 <% end %>

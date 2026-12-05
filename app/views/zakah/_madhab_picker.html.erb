@@ -1,0 +1,10 @@
+<%# locals: (setting:) %>
+<%# DS::Select submits its auto-submitting form when a madhab is picked. %>
+<div class="flex flex-wrap items-end gap-3" data-zakah-madhab-picker>
+  <%= styled_form_with model: setting, url: zakah_madhab_path, method: :patch, class: "w-48",
+                       data: { controller: "auto-submit-form", turbo_frame: :_top } do |f| %>
+    <%= render DS::Select.new(form: f, method: :madhab, selected: setting.madhab, label: t("zakah.madhabs.label"),
+                              items: zakah_madhab_items(setting)) %>
+  <% end %>
+  <%= render DS::Link.new(text: t("zakah.madhabs.edit_custom"), href: edit_zakah_custom_madhab_path, variant: :secondary, frame: :modal) %>
+</div>

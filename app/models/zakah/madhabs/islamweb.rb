@@ -1,7 +1,13 @@
-# Islamweb's fatwas: the default until actual madhabs are added. Islamweb picks
-# across schools (Imam Malik's view on debts, the majority's on combining
-# wealth), so each ruling cites the fatwa it follows.
+# Islamweb's fatwas: the default profile. Islamweb picks across schools (Imam
+# Malik's view on debts, the majority's on combining wealth), so each ruling
+# cites the fatwa it follows. The four schools' profiles inherit from it and
+# override only worn_jewelry, debt_method and hawl_break.
 class Zakah::Madhabs::Islamweb
+  # The Zakah::Madhab key, or "custom" for the user's own rules.
+  def key = Zakah::Madhab::REGISTRY.key(self.class.name)
+
+  def custom? = false
+
   # 2.5% of the whole net amount, not just the part above nisab.
   def rate = ruling(BigDecimal("0.025"), "en/470932")
 
@@ -23,7 +29,7 @@ class Zakah::Madhabs::Islamweb
       for_resale: ruling(:market_value, "en/344731"),
       not_for_resale: ruling(:exempt, "en/344731"),
       vehicle: ruling(:exempt, "en/87557"),
-      worn_jewelry: ruling(:exempt, "en/516292"),
+      worn_jewelry: worn_jewelry,
       pension: ruling(:review, "en/381421", "en/83679", "en/338818", "en/88934"),
       crypto: ruling(:review, "en/525448", "ar/441481")
     }
@@ -32,34 +38,68 @@ class Zakah::Madhabs::Islamweb
   # Not zakah: all of it is given away. The page says so; there is no amount to enter.
   def earned_interest = ruling(:give_away, "en/89755")
 
-  # Debt is set against surplus non-zakatable assets first, never against
-  # personal need; due and deferred debts alike; interest owed isn't deducted.
+  # Due and deferred debts alike; interest owed isn't deducted. The method
+  # (debt_method) says how much of the debt is deducted.
   def debts
-    ruling({ method: :surplus_first, deferred: :deducted, interest_owed: :not_deducted },
-           "en/298531", "en/116828", "ar/119873", "ar/158371", "en/350707", "en/87557", "ar/137557")
+    with_sources({ method: debt_method.value, deferred: :deducted, interest_owed: :not_deducted },
+                 debt_method.sources, "ar/119873", "ar/158371", "en/350707", "en/87557", "ar/137557")
   end
 
   # A Hijri year in the Umm al-Qura calendar. Gains join the running hawl.
-  # The user can choose the start date. A valued day below nisab after that
-  # start and through its first anniversary resets the hawl. Zakah is checked
-  # on the anniversary itself: once due it is a debt (ar/140241, ar/288091).
+  # The user can choose the start date; hawl_break says which valued days
+  # below nisab after it reset the hawl. Zakah is checked on the anniversary
+  # itself: once due it is a debt (ar/140241, ar/288091).
   #
   # missing_day is an app convention, not a fiqh ruling, so it cites no fatwa:
   # when the anniversary month has no day 30, the hawl ends on its last day.
   # This can bring the anniversary forward by at most one day.
   def hawl
-    ruling({ calendar: :umm_al_qura, break_below_nisab: :any_day, gains: :join_hawl,
-             missing_day: :last_day_of_month, anniversary_check: :on_anniversary },
-           "en/49483", "en/151353", "ar/364963", "ar/140040", "ar/140241", "ar/288091")
+    with_sources({ calendar: :umm_al_qura, break_below_nisab: hawl_break.value, gains: :join_hawl,
+                   missing_day: :last_day_of_month, anniversary_check: :on_anniversary },
+                 [ source("en/49483") ], hawl_break.sources, "ar/364963", "ar/140040", "ar/140241", "ar/288091")
   end
 
+  # The three rules the madhabs in the app differ on. Each cites only its own sources.
+  def worn_jewelry = ruling(:exempt, "en/516292")
+
+  # Debt is set against surplus non-zakatable assets first, never against personal need.
+  def debt_method = ruling(:surplus_first, "en/298531", "en/116828")
+
+  # A valued day below nisab after the start and through its first anniversary resets the hawl.
+  def hawl_break = ruling(:any_day, "en/151353")
+
   private
-    def ruling(value, *labels)
-      Zakah::Ruling.new(value: value, sources: labels.map { |label| source(label) })
+    # Each source is an Islamweb label such as "en/470932", or a Zakah::Source.
+    def ruling(value, *sources)
+      Zakah::Ruling.new(value: value, sources: sources.map { |item| item.is_a?(Zakah::Source) ? item : source(item) })
     end
 
-    def source(label)
+    def with_sources(value, *groups)
+      ruling(value, *groups.flatten.uniq)
+    end
+
+    # An Islamweb label, or any other source given by its label and full URL.
+    def source(label, url = nil)
+      return Zakah::Source.new(label: label, url: url) if url
+
       language, id = label.split("/")
       Zakah::Source.new(label: label, url: "https://www.islamweb.net/#{language}/fatwa/#{id}/")
     end
+
+    # Islamweb has no single fatwa listing the four schools on debts or on a
+    # dip below nisab during the hawl, so the school profiles cite these.
+    def dar_al_ifta_debts = source("Dar al-Ifta 15928", "https://www.dar-alifta.org/ar/fatwa/details/15928")
+
+    def islamonline_hawl
+      source("IslamOnline", "https://fiqh.islamonline.net/%D8%A7%D9%84%D9%86%D8%B5%D8%A7%D8%A8-%D8%A3%D8%AB%D9%86%D8%A7%D8%A1-%D8%A7%D9%84%D8%AD%D9%88%D9%84/")
+    end
+
+    def islamic_portal_hawl
+      source("IslamicPortal 175831", "https://islamqa.org/hanafi/islamicportal/175831/wealth-decreases-to-less-than-nisab-during-the-year/")
+    end
+
+    # The Maliki, Shafi'i and Hanbali view on the two rules where Hanafi differs.
+    def majority_worn_jewelry = ruling(:exempt, "ar/208903", "en/516292")
+
+    def majority_hawl_break = ruling(:any_day, "en/151353", islamonline_hawl)
 end

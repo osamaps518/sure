@@ -61,7 +61,7 @@ class Zakah::NetWealth
   # rules: the madhab to apply; the user's own by default.
   def initialize(user, rules: nil)
     @user = user
-    @rules = rules || Zakah::Madhab.for(user.zakah_setting&.madhab || ZakahSetting.column_defaults.fetch("madhab"))
+    @rules = rules || user.zakah_setting_or_default.rules
     @prepared_histories = {}
   end
 

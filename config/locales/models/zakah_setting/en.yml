@@ -3,11 +3,16 @@ en:
   activerecord:
     attributes:
       zakah_setting:
+        custom_madhab_name: Name
+        custom_rules: Your rules
         hawl_start_on: Start date
+        madhab: Madhab
     errors:
       models:
         zakah_setting:
           attributes:
+            custom_rules:
+              invalid: include a choice that isn't offered
             hawl_start_on:
               in_future: can't be in the future
               invalid: must be a valid date

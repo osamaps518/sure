@@ -192,6 +192,36 @@ class Zakah::HawlTest < ActiveSupport::TestCase
     assert_equal saved, setting.reload.attributes.slice("hawl_start_on", "hawl_confirmed_at")
   end
 
+  test "a dip below nisab with wealth left resets under Islamweb but not under Hanafi" do
+    start = HAWL_START_ON
+    today = start + 5
+    travel_to_family_day(@user, today)
+    setting = seed_confirmed_balances(start + 2 => 400, start + 3 => 1200)
+    seed_metal_quotes(start - 1, today)
+
+    assert_drop @hawl.status(today), on: start + 2, net: 400
+
+    setting.update!(madhab: "hanafi")
+    status = Zakah::Hawl.new(@user.reload).status(today)
+
+    assert_nil status.reset
+    assert_equal start, status.confirmed_start_on
+    assert_not status.below_nisab_today
+  end
+
+  test "under Hanafi a day with nothing left resets the hawl" do
+    start = HAWL_START_ON
+    today = start + 5
+    travel_to_family_day(@user, today)
+    seed_confirmed_balances(start + 2 => 0, start + 3 => 1200).update!(madhab: "hanafi")
+    seed_metal_quotes(start - 1, today)
+
+    status = Zakah::Hawl.new(@user.reload).status(today)
+
+    assert_drop status, on: start + 2, net: 0
+    assert_equal start + 3, status.found_start_on
+  end
+
   test "an unvalued day does not break a confirmed hawl" do
     start = HAWL_START_ON
     today = start + 9

@@ -11,6 +11,33 @@ en:
       trading: Shares held for trading
       unknown: Mixed, or not sure
       worn_jewelry: Jewelry that is worn
+    custom_madhabs:
+      edit:
+        description: Choose a view for each rule the madhabs differ on. Everything else follows Islamweb.
+        name: Name
+        option: "%{option} (%{holders})"
+        options:
+          debt_method:
+            full: Deducted in full
+            none: Not deducted
+            surplus_first: Deducted after surplus assets
+          hawl_break:
+            any_day: The hawl breaks
+            at_ends: The hawl continues unless all the wealth is gone
+          worn_jewelry:
+            counted: Counted
+            exempt: Not counted
+        rules:
+          debt_method: Debts you owe
+          hawl_break: Wealth drops below nisab during the hawl
+          worn_jewelry: Jewelry that is worn
+        start_from: Start from
+        start_from_placeholder: Choose a madhab
+        talfiq_note: Mixing views is allowed only for a real need, not to pick the easiest view each time.
+        talfiq_source: Dar al-Ifta research 2393
+        title: Your own rules
+      update:
+        saved: Your rules are saved.
     dates:
       both: "%{gregorian} (%{hijri})"
       hijri: "%{day} %{month} %{year} AH"
@@ -27,6 +54,10 @@ en:
       - Shawwal
       - Dhu al-Qadah
       - Dhu al-Hijjah
+    debts:
+      method:
+        full: Your debts are deducted in full.
+        none: Debts are not deducted in this madhab.
     family_food:
       day_count:
         one: "%{number} day"
@@ -67,6 +98,20 @@ en:
       type_ruling: Decided by the account type.
       value: Value
       warning: Review
+    madhabs:
+      default_custom_name: My rules
+      default_option: "%{name} (default)"
+      edit_custom: Edit my rules
+      label: Madhab
+      names:
+        hanafi: Hanafi
+        hanbali: Hanbali
+        islamweb: Islamweb
+        maliki: Maliki
+        shafii: Shafi'i
+      update:
+        invalid: That madhab isn't one the app offers.
+        saved: Madhab saved.
     not_enabled: Turn on Zakah in Settings → Preferences to see this page.
     preference:
       description: Show a Zakah page in the sidebar, under Portfolio.
@@ -76,6 +121,18 @@ en:
       below_today: Below nisab today. No zakah is due for the current hawl.
       rate_of_net: "%{rate} of the net zakatable wealth held that day."
       valued_on: Valued on %{date}
+    rule_notes:
+      debt_method:
+        full: debts you owe are deducted in full.
+        none: debts you owe are not deducted.
+      hawl_break:
+        at_ends: nisab is needed only at the start and end of the hawl. A dip in between doesn't break it; losing all your wealth does.
+      line: "%{who}: %{rule}"
+      madhab_view: "%{view} view"
+      sources: 'Sources:'
+      worn_jewelry:
+        market_value: worn jewelry is zakatable. It counts at the account's value.
+      your_choice: Your choice (%{view} view)
     save: Save
     show:
       title: Zakah

@@ -84,6 +84,38 @@ Decided on 2026-12-04.
   - whether the hawl breaks when wealth drops below nisab
 - Every ruling in a profile links its source.
 
+### Madhabs
+
+The user picks a madhab at the top of the Zakah page. Islamweb stays the default. The four schools differ from Islamweb on only three rules here; everything else is the Islamweb profile. Links checked on 2026-12-05.
+
+| Rule | Hanafi | Maliki | Shafi'i | Hanbali |
+|---|---|---|---|---|
+| Women's worn jewelry | Zakatable (`:market_value`) | Exempt | Exempt (al-asahh) | Exempt (zahir al-madhhab) |
+| Debts you owe | Deducted in full (`:full`) | Set against surplus assets first (`:surplus_first`, as Islamweb) | Not deducted (`:none`, al-azhar) | Deducted in full (`:full`) |
+| Wealth drops below nisab during the hawl | The hawl continues: nisab is needed only at the start and the end, and only losing all the wealth breaks it (`:at_ends`) | The hawl breaks (`:any_day`) | The hawl breaks | The hawl breaks |
+
+Sources:
+
+- Jewelry: Hanafi [en/82925](https://www.islamweb.net/en/fatwa/82925/). Maliki, Shafi'i and Hanbali [[AR] 208903](https://www.islamweb.net/ar/fatwa/208903/) and [en/516292](https://www.islamweb.net/en/fatwa/516292/).
+- Debts, all four schools in one fatwa: Dar al-Ifta al-Misriyya [15928](https://www.dar-alifta.org/ar/fatwa/details/15928). Maliki also [en/298531](https://www.islamweb.net/en/fatwa/298531/) and [en/116828](https://www.islamweb.net/en/fatwa/116828/).
+- Hawl: Hanafi, IslamicPortal [175831](https://islamqa.org/hanafi/islamicportal/175831/wealth-decreases-to-less-than-nisab-during-the-year/) and IslamOnline ["النصاب أثناء الحول"](https://fiqh.islamonline.net/%D8%A7%D9%84%D9%86%D8%B5%D8%A7%D8%A8-%D8%A3%D8%AB%D9%86%D8%A7%D8%A1-%D8%A7%D9%84%D8%AD%D9%88%D9%84/). Maliki, Shafi'i and Hanbali [en/151353](https://www.islamweb.net/en/fatwa/151353/) and the same IslamOnline page. The other hawl sources stay as in Islamweb.
+
+Notes:
+
+- Kept the same for all four: the 2.5% rate, nisab as the lower of 85 g gold and 595 g silver, the Umm al-Qura hawl, the other asset rules, and interest owed not deducted.
+- Left out: combining gold and silver for nisab (Shafi'i doesn't combine, but paper money makes it messy) and money owed to you (there is no input for it yet).
+- Hanafi jewelry counts at the account's value, because the app can't take gold by weight yet.
+- Hanafi and Hanbali deduct due and deferred debts alike, as Islamweb does.
+- Islamweb has no single fatwa listing the four schools on debts or on a dip below nisab during the hawl, so those two use Dar al-Ifta (Egypt's official fatwa body), IslamOnline and IslamicPortal.
+- Each card whose rule differs from Islamweb shows one line naming the view and its sources.
+
+### Custom rules
+
+- The user can make their own rules: a name (default "My rules") and one choice for each of the three rules above. "Start from" fills the choices from a madhab.
+- The choices are a closed set: each option is a view one of the madhabs holds, and it keeps that madhab's sources. The rate, nisab and calendar can't be changed.
+- Each card says "Your choice (Hanafi view)" and so on, with the option's sources.
+- Talfiq: mixing views is allowed only for a real need, not to pick the easiest view each time ([Dar al-Ifta research 2393](https://www.dar-alifta.org/ar/fatwaresearch/details/2393/)). The rules form shows this note.
+
 ### Calculation
 
 - Only zakatable assets are added up (see the tables above). The user's home, the car they need, the market value of long-term shares in companies with fixed assets, and earned interest stay out.
