@@ -56,10 +56,6 @@ module ZakahHelper
     case gap.reason
     when :missing_asset_kind, :unclassified_asset
       { text: t("zakah.gap_actions.choose_kind"), href: edit_zakah_accounts_path, frame: :modal }
-    when :no_accounts_chosen
-      { text: t("zakah.assets.open_form"), href: edit_zakah_accounts_path, frame: :modal }
-    when :missing_debt_offset
-      { text: t("zakah.debts.open_form"), href: edit_zakah_debts_path, frame: :modal }
     when :before_history, :no_balance_history, :missing_fx_rate, :negative_cash, :needs_review, :needs_gold_weight, :unsupported_currency
       if gap.subject.is_a?(Account) && gap.subject.persisted? && !gap.subject.pending_deletion?
         { text: t("zakah.gap_actions.view_account"), href: account_path(gap.subject), frame: :_top }
