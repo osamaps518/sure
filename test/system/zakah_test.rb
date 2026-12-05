@@ -50,7 +50,8 @@ class ZakahTest < ApplicationSystemTestCase
       assert_button "Confirm this date"
     end
     within("[data-zakah-summary=incomplete]") do
-      assert_text(/#{Regexp.escape(I18n.t("zakah.summary.incomplete", count: 1))}/i)
+      assert_text(/#{Regexp.escape(I18n.t("zakah.summary.status.incomplete"))}/i)
+      assert_link I18n.t("zakah.summary.review_items", count: 1)
       assert_selector "[data-zakah-summary-net]", text: "$30,000.00"
       click_link I18n.t("zakah.summary.review_hawl_date")
     end
@@ -58,7 +59,7 @@ class ZakahTest < ApplicationSystemTestCase
     within("[data-zakah-step=hawl]") { click_button "Confirm this date" }
     within("[data-zakah-summary=due]") do
       assert_selector "[data-zakah-headline]", text: "$500.00"
-      assert_text "Valued on June 16, 2026"
+      assert_text "Hawl completed and valued on 16.06.2026 (1 Muharram 1448 AH)."
     end
     assert_equal HAWL_START_ON, @user.reload.zakah_setting.hawl_start_on
 
@@ -74,7 +75,7 @@ class ZakahTest < ApplicationSystemTestCase
     end
     within("[data-zakah-summary=hawl_pending]") do
       assert_selector "[data-zakah-headline]", text: "06.06.2027 (1 Muharram 1449 AH)"
-      assert_text "Valued on June 17, 2026"
+      assert_text "Valued on 17.06.2026"
     end
     open_step("hawl")
     assert_selector "[data-zakah-step=hawl] [data-zakah-hawl=anniversary]",
@@ -107,7 +108,7 @@ class ZakahTest < ApplicationSystemTestCase
     assert_selector "#zakah-step-assets[open]"
     find("#zakah-step-assets > summary").click
     assert_selector "#zakah-step-assets:not([open])"
-    within("[data-zakah-summary]") { click_link I18n.t("zakah.summary.review") }
+    within("[data-zakah-summary]") { click_link I18n.t("zakah.summary.review_items", count: 2) }
 
     within("#zakah-step-assets[open] [data-zakah-gaps]") do
       assert_text I18n.t("zakah.gaps.missing_asset_kind", account: account.name)

@@ -53,7 +53,7 @@ class ZakahControllerTest < ActionDispatch::IntegrationTest
     assert_select "header + section[data-zakah-summary=incomplete] + ol > li > details[data-zakah-step]", count: 5
     assert_equal %w[assets total debts nisab hawl], css_select("details[data-zakah-step]").map { |step| step["data-zakah-step"] }
     assert_equal %w[assets nisab hawl], css_select("details[data-zakah-step][open]").map { |step| step["data-zakah-step"] }
-    assert_select "[data-zakah-summary] a[href='#zakah-step-assets']", text: I18n.t("zakah.summary.review")
+    assert_select "[data-zakah-summary] a[href='#zakah-step-assets']", text: I18n.t("zakah.summary.review_items", count: 4)
     assert_select "[data-zakah-step=assets] li p", text: I18n.t("zakah.gaps.no_accounts_chosen")
     assert_select "[data-zakah-step=hawl] li p", text: /Your wealth could not be compared with nisab on /
     assert_select "[data-zakah-step=nisab] li p", text: "Silver price unavailable for this date."
@@ -138,7 +138,7 @@ class ZakahControllerTest < ActionDispatch::IntegrationTest
 
     assert_response :success
     assert_select "[data-zakah-summary=incomplete] span", text: I18n.t("zakah.nisab.preparing.title")
-    assert_select "[data-zakah-summary] a", text: I18n.t("zakah.summary.review"), count: 0
+    assert_select "[data-zakah-summary] a[href^='#zakah-step-']", count: 0
     assert_select "[data-zakah-step][open]", count: 0
   end
 
@@ -247,10 +247,11 @@ class ZakahControllerTest < ActionDispatch::IntegrationTest
       assert_select "form[action=?] input[name='zakah_setting[hawl_start_on]'][value='2025-06-26']", zakah_hawl_path
     end
     assert_select "[data-zakah-summary=incomplete]" do
-      assert_select "span", text: I18n.t("zakah.summary.incomplete", count: 1)
+      assert_select "span", text: I18n.t("zakah.summary.status.incomplete")
+      assert_select "a[href='#zakah-step-hawl']", text: I18n.t("zakah.summary.review_items", count: 1)
       assert_select "a[href='#zakah-hawl-confirm']"
       assert_select "[data-zakah-summary-net]", text: "$30,000.00"
-      assert_select "[data-zakah-valued-on]", text: "Valued on June 17, 2026"
+      assert_select "[data-zakah-valued-on]", text: "Valued on 17.06.2026"
     end
 
     patch zakah_hawl_path, params: { zakah_setting: { hawl_start_on: "2025-06-26" } }
@@ -279,7 +280,7 @@ class ZakahControllerTest < ActionDispatch::IntegrationTest
       assert_select "form[action=?]", zakah_hawl_path, count: 0
     end
     assert_select "[data-zakah-step=nisab] li p", text: "Silver price unavailable for this date."
-    assert_select "[data-zakah-summary=incomplete] a[href='#zakah-step-nisab']", text: I18n.t("zakah.summary.review")
+    assert_select "[data-zakah-summary=incomplete] a[href='#zakah-step-nisab']", text: I18n.t("zakah.summary.review_items", count: 2)
   end
 
   test "reaching the recent window edge shows the history limit" do
@@ -389,7 +390,6 @@ class ZakahControllerTest < ActionDispatch::IntegrationTest
     set_preferences("preview_features_enabled" => true, "zakah_enabled" => true)
     today = Date.new(2026, 6, 17)
     travel_to @user.family.resolved_time_zone.local(2026, 6, 17, 12)
-    anniversary = Date.new(2026, 6, 16)
     seed_confirmed_year(today)
 
     get zakah_path
@@ -397,14 +397,14 @@ class ZakahControllerTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_select "[data-zakah-step=hawl] [data-zakah-hawl=reset]", count: 0
     assert_select "[data-zakah-summary=due] [data-zakah-headline]", text: "$500.00"
-    assert_select "[data-zakah-valued-on]", text: I18n.t("zakah.result.valued_on", date: I18n.l(anniversary, format: :long)), count: 1
+    assert_select "[data-zakah-valued-on]", text: "Hawl completed and valued on 06-16-2026 (1 Muharram 1448 AH).", count: 1
+    assert_select "[data-zakah-rate]", text: I18n.t("zakah.result.rate_of_net", rate: "2.5%")
   end
 
   test "a pending hawl values today and says when the hawl completes" do
     set_preferences("preview_features_enabled" => true, "zakah_enabled" => true)
     today = Date.new(2026, 6, 15)
     travel_to @user.family.resolved_time_zone.local(2026, 6, 15, 12)
-    anniversary = Date.new(2026, 6, 16)
     seed_confirmed_year(today)
 
     get zakah_path
@@ -412,8 +412,8 @@ class ZakahControllerTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_select "[data-zakah-step=hawl] [data-zakah-hawl=reset]", count: 0
     assert_select "[data-zakah-step=total]", text: /\$10,000\.00/
-    assert_select "[data-zakah-summary=hawl_pending] [data-zakah-headline]", text: /#{Regexp.escape(anniversary.strftime(@user.family.date_format))}/
-    assert_select "[data-zakah-valued-on]", text: I18n.t("zakah.result.valued_on", date: I18n.l(today, format: :long)), count: 1
+    assert_select "[data-zakah-summary=hawl_pending] [data-zakah-headline]", text: /06-16-2026/
+    assert_select "[data-zakah-valued-on]", text: "Valued on 06-15-2026", count: 1
     assert_select "[data-zakah-summary=hawl_pending] [data-zakah-headline]", text: /\$/, count: 0
   end
 
@@ -427,7 +427,7 @@ class ZakahControllerTest < ActionDispatch::IntegrationTest
 
     assert_response :success
     assert_select "[data-zakah-summary=due] [data-zakah-headline]", text: "$500.00"
-    assert_select "[data-zakah-valued-on]", text: "Valued on June 16, 2026"
+    assert_select "[data-zakah-valued-on]", text: "Hawl completed and valued on 06-16-2026 (1 Muharram 1448 AH)."
   end
 
   test "step 5 links to the asset gap when the start date is before an account's history" do

@@ -67,21 +67,19 @@ en:
     show:
       title: Zakah
     summary:
+      completed_and_valued_on: Hawl completed and valued on %{date}.
+      hawl_complete: Hawl complete
       hawl_found: Found hawl start %{date}.
       hawl_progress: "%{elapsed} of %{days} days elapsed"
       hawl_reset: Your hawl reset on %{date} when your wealth fell below nisab.
-      incomplete:
-        one: Estimate incomplete · 1 item to review
-        other: Estimate incomplete · %{count} items to review
-      missing_items:
-        one: 1 item to review
-        other: "%{count} items to review"
       net_wealth: Net zakatable wealth
       nisab: Nisab
       nisab_basis: "(%{metal})"
       no_zakah_due: No zakah due
-      review: Review
       review_hawl_date: Review the date to confirm
+      review_items:
+        one: Review 1 item
+        other: Review %{count} items
       status:
         below_nisab: Below nisab
         due: Zakah due

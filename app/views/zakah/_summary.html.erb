@@ -12,34 +12,35 @@
 
 <%= render DS::Card.new(class: "gap-4", data: { zakah_summary: result.status }, aria: { label: t(".title") }) do %>
   <div class="flex flex-wrap items-center gap-2">
-    <% if incomplete && gap_count.positive? %>
-      <%= render DS::Pill.new(label: t(".incomplete", count: gap_count), tone: :warning, size: :md) %>
-    <% elsif preparing_only %>
+    <% if preparing_only %>
       <%= render DS::Pill.new(label: t("zakah.nisab.preparing.title"), size: :md) %>
     <% else %>
-      <%= render DS::Pill.new(label: t(".status.#{result.status}"), size: :md, tone: result.status == :due ? :success : :gray) %>
-      <% if gap_count.positive? %>
-        <%= render DS::Pill.new(label: t(".missing_items", count: gap_count), tone: :warning, size: :md) %>
-      <% end %>
+      <%= render DS::Pill.new(label: t(".status.#{result.status}"), size: :md,
+                             tone: result.status == :due ? :success : (incomplete && gap_count.positive? ? :warning : :gray)) %>
     <% end %>
     <% if first_step %>
-      <%= render DS::Link.new(text: t(".review"), href: "##{zakah_step_anchor(first_step)}", variant: :default, data: fragment_link) %>
+      <%= render DS::Link.new(text: t(".review_items", count: gap_count), href: "##{zakah_step_anchor(first_step)}", variant: :default, data: fragment_link) %>
     <% end %>
   </div>
 
   <div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
     <div class="min-w-0 flex-1 space-y-2">
-      <p class="text-3xl font-medium leading-tight text-primary" data-zakah-headline>
+      <div>
+        <p class="text-3xl font-medium leading-tight text-primary" data-zakah-headline>
+          <% if result.status == :due %>
+            <span class="tabular-nums privacy-sensitive"><%= format_money(result.due) %></span>
+          <% elsif result.status == :hawl_pending %>
+            <%= anniversary %>
+          <% elsif result.status == :below_nisab %>
+            <%= t(".no_zakah_due") %>
+          <% else %>
+            <%= t(".unknown") %>
+          <% end %>
+        </p>
         <% if result.status == :due %>
-          <span class="tabular-nums privacy-sensitive"><%= format_money(result.due) %></span>
-        <% elsif result.status == :hawl_pending %>
-          <%= anniversary %>
-        <% elsif result.status == :below_nisab %>
-          <%= t(".no_zakah_due") %>
-        <% else %>
-          <%= t(".unknown") %>
+          <p class="text-sm text-secondary" data-zakah-rate><%= t("zakah.result.rate_of_net", rate: number_to_percentage(rules.rate.value * 100, precision: 2, strip_insignificant_zeros: true)) %></p>
         <% end %>
-      </p>
+      </div>
 
       <div class="flex flex-wrap gap-x-5 gap-y-1 text-sm text-secondary">
         <p>
@@ -66,18 +67,17 @@
       <% end %>
 
       <div class="space-y-1 text-sm text-secondary">
-        <% unless below_today %>
-          <p data-zakah-valued-on><%= t("zakah.result.valued_on", date: l(valued_on, format: :long)) %></p>
+        <% if result.status == :due %>
+          <p data-zakah-valued-on><%= t(".completed_and_valued_on", date: anniversary) %></p>
+        <% elsif !below_today %>
+          <p data-zakah-valued-on><%= t("zakah.result.valued_on", date: format_date(valued_on)) %></p>
         <% end %>
 
         <% if hawl.reset %>
           <p><%= t(".hawl_reset", date: format_date(hawl.reset.on)) %></p>
         <% end %>
 
-        <% if result.status == :due %>
-          <p><%= t("zakah.hawl.completed_on", date: anniversary) %></p>
-          <p><%= t("zakah.result.rate_of_net", rate: number_to_percentage(rules.rate.value * 100, precision: 2, strip_insignificant_zeros: true)) %></p>
-        <% elsif result.status == :below_nisab %>
+        <% if result.status == :below_nisab %>
           <p><%= t(below_today ? "zakah.result.below_today" : "zakah.result.below_nisab", date: anniversary) %></p>
         <% end %>
 
@@ -99,7 +99,7 @@
     </div>
 
     <% if progress %>
-      <% caption = t(".hawl_progress", elapsed: progress[:elapsed], days: progress[:days]) %>
+      <% caption = progress[:complete] ? t(".hawl_complete") : t(".hawl_progress", elapsed: progress[:elapsed], days: progress[:days]) %>
       <div class="flex shrink-0 items-center gap-2 text-xs text-secondary sm:flex-col">
         <%= render DS::ProgressRing.new(percent: progress[:percent], tone: progress[:complete] ? :success : :neutral, label: caption) %>
         <p aria-hidden="true"><%= caption %></p>

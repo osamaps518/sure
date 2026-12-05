@@ -9,17 +9,19 @@ class Zakah::SummaryViewTest < ActionView::TestCase
     @today = @anniversary + 1
   end
 
-  test "due shows the amount, anniversary valuation, applied rate, and a completed ring" do
+  test "due shows the amount with its rate, one completed-and-valued line, and a completed ring" do
     render_summary(status: :due, due: usd(250), confirmed_start_on: @start, anniversary_on: @anniversary, complete: true)
 
     assert_select "[data-zakah-summary=due] [data-zakah-headline] .privacy-sensitive", text: "$250.00"
-    assert_select "[data-zakah-valued-on]", text: valued_on(@anniversary), count: 1
-    assert_select "p", text: I18n.t("zakah.hawl.completed_on", date: I18n.l(@anniversary))
-    assert_select "p", text: I18n.t("zakah.result.rate_of_net", rate: "2.5%")
+    assert_select "[data-zakah-headline] + [data-zakah-rate]", text: I18n.t("zakah.result.rate_of_net", rate: "2.5%")
+    assert_select "[data-zakah-valued-on]", text: I18n.t("zakah.summary.completed_and_valued_on", date: I18n.l(@anniversary)), count: 1
+    assert_select "p", text: valued_on(@anniversary), count: 0
+    assert_select "p", text: I18n.t("zakah.hawl.completed_on", date: I18n.l(@anniversary)), count: 0
     assert_select "[data-zakah-summary-net].privacy-sensitive", text: "$10,000.00"
     assert_select "[data-zakah-summary-nisab].privacy-sensitive", text: "$595.00"
     assert_select "p", text: /\(silver\)/
-    assert_select "[role=progressbar][aria-valuenow='100'][aria-label='355 of 355 days elapsed']"
+    assert_select "[role=progressbar][aria-valuenow='100'][aria-label=?]", I18n.t("zakah.summary.hawl_complete")
+    assert_select "p", text: "Hawl complete"
     assert_select "[role=img][aria-label=?]", I18n.t("zakah.summary.wealth_at_nisab")
     assert_select "a[href^='#zakah-step-']", count: 0
   end
@@ -30,6 +32,7 @@ class Zakah::SummaryViewTest < ActionView::TestCase
 
     assert_select "[data-zakah-summary=hawl_pending] [data-zakah-headline]", text: I18n.l(@anniversary)
     assert_select "[data-zakah-valued-on]", text: valued_on(@today), count: 1
+    assert_select "[data-zakah-rate]", count: 0
     assert_select "[role=progressbar][aria-valuenow='99'][aria-label='354 of 355 days elapsed']"
   end
 
@@ -66,7 +69,7 @@ class Zakah::SummaryViewTest < ActionView::TestCase
     assert_select "p", text: I18n.t("zakah.summary.hawl_found", date: I18n.l(found))
     assert_select "p", text: I18n.t("zakah.hawl.proposed_anniversary", date: I18n.l(proposed))
     assert_select "a[href='#zakah-hawl-confirm']", text: I18n.t("zakah.summary.review_hawl_date")
-    assert_select "a[href='#zakah-step-hawl']", text: I18n.t("zakah.summary.review")
+    assert_select "a[href='#zakah-step-hawl']", text: I18n.t("zakah.summary.review_items", count: 1)
     assert_select "[role=progressbar]", count: 0
   end
 
@@ -105,7 +108,7 @@ class Zakah::SummaryViewTest < ActionView::TestCase
     render_summary(status: :incomplete, threshold: nil, preparing_prices: true)
 
     assert_select "span", text: I18n.t("zakah.nisab.preparing.title")
-    assert_select "span", text: /items? to review/, count: 0
+    assert_select "span", text: I18n.t("zakah.summary.status.incomplete"), count: 0
     assert_select "a[href^='#zakah-step-']", count: 0
   end
 
@@ -116,8 +119,8 @@ class Zakah::SummaryViewTest < ActionView::TestCase
     owned = { hawl: [ Zakah::Gap.new(reason: :hawl_day_unknown, on: @today) ], assets: accounts_needing_kinds }
     render_summary(status: :incomplete, net: nil, owned: owned)
 
-    assert_select "span", text: I18n.t("zakah.summary.incomplete", count: 3), count: 1
-    assert_select "a[href='#zakah-step-assets']", text: I18n.t("zakah.summary.review"), count: 1
+    assert_select "span", text: "Estimate incomplete", count: 1
+    assert_select "a[href='#zakah-step-assets']", text: "Review 3 items", count: 1
     assert_select "li", count: 0
   end
 
@@ -126,8 +129,8 @@ class Zakah::SummaryViewTest < ActionView::TestCase
     render_summary(status: :due, due: usd(250), owned: owned, confirmed_start_on: @start, anniversary_on: @anniversary, complete: true)
 
     assert_select "[data-zakah-summary=due] [data-zakah-headline]", text: "$250.00"
-    assert_select "span", text: I18n.t("zakah.summary.missing_items", count: 1), count: 1
-    assert_select "a[href='#zakah-step-assets']", text: I18n.t("zakah.summary.review")
+    assert_select "span", text: I18n.t("zakah.summary.status.due"), count: 1
+    assert_select "a[href='#zakah-step-assets']", text: "Review 1 item"
   end
 
   private
@@ -144,7 +147,7 @@ class Zakah::SummaryViewTest < ActionView::TestCase
                                                 preparing_prices: preparing_prices }
     end
 
-    def valued_on(date) = I18n.t("zakah.result.valued_on", date: I18n.l(date, format: :long))
+    def valued_on(date) = I18n.t("zakah.result.valued_on", date: I18n.l(date))
 
     def usd(amount) = Money.new(amount, "USD")
 end
