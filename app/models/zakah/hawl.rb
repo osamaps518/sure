@@ -45,8 +45,13 @@ class Zakah::Hawl
     @net_wealth = net_wealth
   end
 
+  # The confirmed start, or the anniversary of the last saved year once a hawl
+  # has rolled over. Saved years anchor the next cycle without changing the
+  # user's own date, so payments never move it.
   def saved_start_on
-    setting.hawl_start_on if setting.hawl_confirmed_at.present?
+    return if setting.hawl_confirmed_at.blank?
+
+    [ setting.hawl_start_on, last_year_on ].compact.max
   end
 
   def saved_anniversary_on
@@ -82,6 +87,12 @@ class Zakah::Hawl
 
   private
     def setting = @setting ||= user.zakah_setting_or_default
+
+    def last_year_on
+      return @last_year_on if defined?(@last_year_on)
+
+      @last_year_on = user.zakah_years.maximum(:anniversary_on)
+    end
 
     def net_wealth = @net_wealth ||= Zakah::NetWealth.new(user)
 

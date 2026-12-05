@@ -23,4 +23,53 @@ class Zakah::ReportTest < ActiveSupport::TestCase
     assert_equal :due, confirmed.result.status
     assert_equal Money.new(500, "USD"), confirmed.result.due
   end
+
+  test "a completed hawl is saved once and the next hawl starts at its anniversary" do
+    user = users(:family_admin)
+    travel_to_family_day(user, HAWL_TODAY)
+    seed_anniversary_example(user)
+    user.create_zakah_setting!.confirm_hawl_start(HAWL_START_ON)
+
+    report = Zakah::Report.new(user, roll_over: true)
+
+    assert_equal [ HAWL_ANNIVERSARY_ON ], report.years.map(&:anniversary_on)
+    assert_equal Money.new(500, "USD"), report.years.first.due
+    assert_equal HAWL_ANNIVERSARY_ON, report.hawl.confirmed_start_on
+    assert_not report.hawl.complete
+    assert_equal HAWL_START_ON, user.zakah_setting.reload.hawl_start_on
+
+    assert_no_difference -> { user.zakah_years.count } do
+      Zakah::Report.new(user, roll_over: true)
+    end
+  end
+
+  test "returning after two anniversaries saves each year once" do
+    user = users(:family_admin)
+    today = Date.new(2027, 6, 7)
+    travel_to_family_day(user, today)
+    seed_anniversary_example(user, through: today)
+    user.create_zakah_setting!.confirm_hawl_start(HAWL_START_ON)
+
+    report = Zakah::Report.new(user, roll_over: true)
+
+    assert_equal [ Date.new(2027, 6, 6), HAWL_ANNIVERSARY_ON ], report.years.map(&:anniversary_on)
+    assert_equal [ Money.new(750, "USD"), Money.new(500, "USD") ], report.years.map(&:due)
+    assert_equal Date.new(2027, 6, 6), report.hawl.confirmed_start_on
+
+    assert_no_difference -> { user.zakah_years.count } do
+      Zakah::Report.new(user, roll_over: true)
+    end
+  end
+
+  test "the assistant's read-only report saves no years" do
+    user = users(:family_admin)
+    travel_to_family_day(user, HAWL_TODAY)
+    seed_anniversary_example(user)
+    user.create_zakah_setting!.confirm_hawl_start(HAWL_START_ON)
+
+    report = Zakah::Report.new(user)
+
+    assert report.hawl.complete
+    assert_empty user.zakah_years
+  end
 end
