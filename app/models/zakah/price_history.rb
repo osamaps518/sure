@@ -26,11 +26,12 @@ class Zakah::PriceHistory
     @hawl_start_on = hawl_start_on
   end
 
+  # The families estimate is best effort: a missing food-pack rate is queued
+  # with the rest but never shows prices as preparing or failed.
   def import_if_missing
     missing = missing_windows
+    enqueue([ *missing, missing_food_window ].compact.uniq)
     return Status.new if missing.empty?
-
-    enqueue(missing)
     return Status.new(importing: true) if pending_for?(missing)
 
     attempts = Rails.cache.read_multi(*missing.map { |window| key(:attempt, window) }).values
@@ -54,10 +55,6 @@ class Zakah::PriceHistory
           dates[[ code, currency ]].merge(recent_start..today)
           dates[[ code, currency ]] << @valued_on if @valued_on < recent_start
         end
-        # The families estimate prices its food pack on the valuation day.
-        food_currency = Zakah::FamilyFood::COST_CURRENCY
-        dates[[ food_currency, currency ]] << @valued_on unless food_currency == currency
-
         merge_rate_dates(dates, @net_wealth.rate_windows_between(recent_start, today))
         [ @valued_on, @hawl_start_on ].compact.uniq.each do |date|
           merge_rate_dates(dates, @net_wealth.rate_windows_on(date)) if date < recent_start
@@ -87,6 +84,17 @@ class Zakah::PriceHistory
         from, to = window
         window if dates.any? { |date| rates.find_or_fetch_rate(from: from, to: to, date: date).nil? }
       end
+    end
+
+    # The families estimate prices its food pack on the valuation day.
+    def missing_food_window
+      from = Zakah::FamilyFood::COST_CURRENCY
+      return if from == currency
+
+      rates = Zakah::Rates.load({ [ from, currency ] => [ @valued_on..@valued_on ] })
+      return if rates.find_or_fetch_rate(from: from, to: currency, date: @valued_on)
+
+      [ from, currency, @valued_on - Zakah::Rates::LOOKBACK_DAYS, @valued_on ]
     end
 
     def pending_for?(missing)

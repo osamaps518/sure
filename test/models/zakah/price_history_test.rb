@@ -18,13 +18,15 @@ class Zakah::PriceHistoryTest < ActiveSupport::TestCase
     rate("AUD", @today)
   end
 
-  test "the food pack's currency is imported for the valuation day" do
+  test "the food pack's rate is imported for the valuation day without holding up the page" do
     cover_metals
     ExchangeRate.where(from_currency: "AUD").delete_all
+    ExchangeRate.stubs(:import_provider_rates).returns(0)
 
-    assert_imports([ recent_import("AUD") ]) { assert history.import_if_missing.importing }
-    rate("AUD", @today)
-    assert_not history.missing?
+    assert_imports([ [ "AUD", @currency, @today - @lookback, @today ] ]) { assert_equal prices, history.import_if_missing }
+    perform_enqueued_jobs(only: Zakah::PriceHistoryImportJob)
+
+    assert_no_enqueued_jobs { assert_equal prices, history.import_if_missing }
   end
 
   test "a hawl start in 1900 only adds a lookback window for the missing start-date FX" do

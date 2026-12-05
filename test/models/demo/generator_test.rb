@@ -48,6 +48,21 @@ class Demo::GeneratorTest < ActiveSupport::TestCase
     assert_equal 1, item.syncs.count, "the item sync fills in the real balances"
   end
 
+  test "default demo data stores the food pack's rate for the hawl anniversary offline" do
+    User.find_by!(email: "user@example.com").update!(email: "existing-user@example.com")
+    generator = Demo::Generator.new(seed: 42)
+    %i[create_realistic_categories! create_realistic_accounts! create_realistic_transactions!
+       generate_budget_auto_fill! create_sample_rules! generate_goals! create_monitoring_api_key!].each do |step|
+      generator.stubs(step)
+    end
+
+    generator.generate_default_data!(skip_clear: true)
+
+    user = User.find_by!(email: "user@example.com")
+    food = Zakah::FamilyFood.for(Money.new(1_000, user.family.primary_currency_code), on: Zakah::Hawl.new(user).saved_anniversary_on)
+    assert_equal 15, food.families
+  end
+
   test "production sample reset includes Wallet in the normal accounts and transactions phases" do
     Rails.stubs(:env).returns(ActiveSupport::EnvironmentInquirer.new("production"))
     generator = Demo::Generator.new(seed: 42)
@@ -397,6 +412,10 @@ class Demo::GeneratorTest < ActiveSupport::TestCase
     assert_equal [ :hawl_start_unconfirmed ], found_result.gaps.map(&:reason)
     assert found_user.zakah_setting.confirm_hawl_start(found_hawl.found_start_on)
     assert_equal :hawl_pending, zakah_estimate(found_user.reload, today).last.status
+
+    [ equality_result, composition_result, older_result, later_result ].each do |result|
+      assert Zakah::FamilyFood.for(result.due, on: result.anniversary_on), "a due scenario shows the families estimate"
+    end
 
     assert equality_user.preview_features_enabled?
     assert equality_user.zakah_enabled?
