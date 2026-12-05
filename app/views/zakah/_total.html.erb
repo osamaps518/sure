@@ -1,6 +1,19 @@
-<%# locals: (breakdown:, gap_groups:) %>
+<%# locals: (breakdown:, rules:, gap_groups:) %>
 <% total = zakah_amount(breakdown.zakatable_total) %>
 <%= render "zakah/step", key: :total, title: t("zakah.total.title"), figure: total, private_figure: true, gap_groups: gap_groups do %>
+  <% zakah_total_sections(breakdown, rules).each do |section| %>
+    <% title = zakah_ruling_key_label(section[:key]) %>
+    <div class="space-y-2" data-zakah-total-section="<%= section[:key] %>">
+      <h3 class="text-sm font-medium text-primary"><%= title %></h3>
+      <%= render "zakah/lines", lines: section[:lines], label: title %>
+      <% if section[:lines].many? %>
+        <dl>
+          <%= render DS::DetailRow.new(label: t("zakah.total.subtotal"), value: zakah_amount(section[:subtotal]), value_class: "privacy-sensitive") %>
+        </dl>
+      <% end %>
+    </div>
+  <% end %>
+
   <dl>
     <%= render DS::DetailRow.new(label: t("zakah.total.amount"), value: total, value_class: "privacy-sensitive") %>
   </dl>

@@ -4,6 +4,7 @@ require "ostruct"
 class ZakahHelperTest < ActionView::TestCase
   include ApplicationHelper
   include ZakahHelper
+  include BalanceTestHelper
 
   test "a gap names its account and date in the family's date format" do
     Current.stubs(:family).returns(families(:dylan_family))
@@ -149,6 +150,34 @@ class ZakahHelperTest < ActionView::TestCase
     assert_equal({ days: 354, elapsed: 354, percent: 100, complete: true }, zakah_hawl_progress(hawl, anniversary + 10))
     assert_nil zakah_hawl_progress(hawl.with(confirmed_start_on: nil), anniversary)
     assert_nil zakah_hawl_progress(hawl.with(anniversary_on: start), anniversary)
+  end
+
+  test "the rate reads as a percentage without trailing zeros" do
+    assert_equal "2.5%", zakah_rate(Zakah::Madhabs::Maliki.new)
+  end
+
+  test "total sections add up to the zakatable total, leaving out what it doesn't count" do
+    Balance.delete_all
+    user = users(:family_admin)
+    day = Date.new(2026, 6, 1)
+    { depository: [ 5_000 ], connected: [ -200 ], property: [ 3_000, "for_resale" ], vehicle: [ 20_000 ] }.each do |name, (balance, kind)|
+      ZakahAccountSetting.create!(user: user, account: accounts(name), included: true, asset_kind: kind)
+      create_balance(account: accounts(name), date: day, balance: balance)
+    end
+    net_wealth = Zakah::NetWealth.new(user)
+    breakdown = net_wealth.on(day)
+
+    sections = zakah_total_sections(breakdown, net_wealth.rules)
+
+    assert_equal %i[depository for_resale], sections.map { |section| section[:key] }
+    assert_equal [ accounts(:depository), accounts(:property) ], sections.flat_map { |section| section[:lines].map(&:account) }
+    assert_equal Money.new(8_000, "USD"), breakdown.zakatable_total
+    assert_equal breakdown.zakatable_total, sections.sum(Money.new(0, "USD")) { |section| section[:subtotal] }
+  end
+
+  test "a ruling key reads as the kind the user gave, or the account type" do
+    assert_equal I18n.t("zakah.asset_kinds.trading"), zakah_ruling_key_label(:trading)
+    assert_equal I18n.t("zakah.total.sections.depository"), zakah_ruling_key_label(:depository)
   end
 
   private

@@ -1,0 +1,46 @@
+<%# locals: (result:, breakdown:, net:, nisab:, rules:, valued_on:) %>
+<%# The figures behind a known result, from the page's own net and nisab. Hidden while the result is pending or incomplete. %>
+<% total = breakdown.zakatable_total %>
+<% deducted = net.deductible.amount %>
+<% net_amount = net.net.amount %>
+<% due = result.status == :due %>
+<% if (due || result.status == :below_nisab) && [ total, deducted, net_amount, nisab.threshold ].all? %>
+  <% title = t(".title.#{result.status}") %>
+  <%= render DS::Popover.new(variant: :icon, icon: "circle-alert", placement: "bottom-end", aria_label: title) do |popover| %>
+    <% popover.with_custom_content do %>
+      <div class="space-y-3 p-4 text-left text-sm md:w-80" data-zakah-explanation="<%= result.status %>">
+        <h2 class="font-medium text-primary"><%= title %></h2>
+
+        <dl class="space-y-1">
+          <%= render DS::DetailRow.new(label: t(".total"), value: format_money(total), value_class: "tabular-nums privacy-sensitive",
+                                       data: { zakah_explanation_row: :total }) %>
+          <% if zakah_surplus_first?(rules) && breakdown.owed_lines.any? %>
+            <%= render DS::DetailRow.new(label: t("zakah.debts.eligible_debt"), value: zakah_amount(breakdown.eligible_debt),
+                                         value_class: "tabular-nums privacy-sensitive", data: { zakah_explanation_row: :eligible_debt }) %>
+            <%= render DS::DetailRow.new(label: t("zakah.debts.surplus_applied"), value: format_money(net.surplus_applied.amount),
+                                         value_class: "tabular-nums privacy-sensitive", data: { zakah_explanation_row: :surplus_applied }) %>
+          <% end %>
+          <%= render DS::DetailRow.new(label: t(".deducted"), value: t(".minus", amount: format_money(deducted)),
+                                       value_class: "tabular-nums privacy-sensitive", data: { zakah_explanation_row: :deducted }) %>
+          <%= render DS::DetailRow.new(label: t("zakah.summary.net_wealth"), value: format_money(net_amount),
+                                       value_class: "font-medium tabular-nums privacy-sensitive", class: "border-t border-secondary pt-1",
+                                       data: { zakah_explanation_row: :net }) %>
+          <%= render DS::DetailRow.new(label: nisab.basis ? t(".nisab", metal: t("zakah.nisab.basis.#{nisab.basis}")) : t("zakah.summary.nisab"),
+                                       value: format_money(nisab.threshold), value_class: "tabular-nums privacy-sensitive",
+                                       data: { zakah_explanation_row: :nisab }) %>
+        </dl>
+
+        <p class="text-secondary"><%= t(due ? ".reached" : ".below", date: valued_on) %></p>
+
+        <% if due %>
+          <dl>
+            <%= render DS::DetailRow.new(label: t("zakah.summary.status.due"), value_class: "font-medium tabular-nums privacy-sensitive",
+                                         class: "border-t border-secondary pt-1", data: { zakah_explanation_row: :due }) do |row| %>
+              <% row.with_value { t(".formula", net: format_money(net_amount), rate: zakah_rate(rules), due: format_money(result.due)) } %>
+            <% end %>
+          </dl>
+        <% end %>
+      </div>
+    <% end %>
+  <% end %>
+<% end %>

@@ -1,4 +1,4 @@
-<%# locals: (result:, net:, nisab:, hawl:, rules:, today:, gap_groups:, preparing_prices: false) %>
+<%# locals: (result:, breakdown:, net_figures:, net:, nisab:, hawl:, rules:, today:, gap_groups:, preparing_prices: false) %>
 <% first_step = zakah_first_gap_step(gap_groups) %>
 <% gap_count = zakah_gap_count(gap_groups) %>
 <% incomplete = result.status == :incomplete %>
@@ -11,17 +11,21 @@
 <% fragment_link = { turbo: false, action: "click->zakah-disclosures#open" } %>
 
 <%= render DS::Card.new(class: "gap-4", data: { zakah_summary: result.status }, aria: { label: t(".title") }) do %>
-  <div class="flex flex-wrap items-center gap-2">
-    <% if preparing_only %>
-      <%= render DS::Pill.new(label: t("zakah.nisab.preparing.title"), size: :md) %>
-    <% else %>
-      <%= render DS::Pill.new(label: t(".status.#{result.status}"), size: :md,
-                             tone: result.status == :due ? :success : (incomplete && gap_count.positive? ? :warning : :gray)) %>
-    <% end %>
-    <%= render "zakah/ask_button", question: t("zakah.ask.result") %>
-    <% if first_step %>
-      <%= render DS::Link.new(text: t(".review_items", count: gap_count), href: "##{zakah_step_anchor(first_step)}", variant: :default, data: fragment_link) %>
-    <% end %>
+  <div class="flex items-center justify-between gap-2">
+    <div class="flex flex-wrap items-center gap-2">
+      <% if preparing_only %>
+        <%= render DS::Pill.new(label: t("zakah.nisab.preparing.title"), size: :md) %>
+      <% else %>
+        <%= render DS::Pill.new(label: t(".status.#{result.status}"), size: :md,
+                               tone: result.status == :due ? :success : (incomplete && gap_count.positive? ? :warning : :gray)) %>
+      <% end %>
+      <%= render "zakah/ask_button", question: t("zakah.ask.result") %>
+      <% if first_step %>
+        <%= render DS::Link.new(text: t(".review_items", count: gap_count), href: "##{zakah_step_anchor(first_step)}", variant: :default, data: fragment_link) %>
+      <% end %>
+    </div>
+    <%= render "zakah/summary_explanation", result: result, breakdown: breakdown, net: net_figures, nisab: nisab, rules: rules,
+                                            valued_on: hawl.complete ? anniversary : format_date(valued_on) %>
   </div>
 
   <div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
@@ -39,7 +43,7 @@
           <% end %>
         </p>
         <% if result.status == :due %>
-          <p class="text-sm text-secondary" data-zakah-rate><%= t("zakah.result.rate_of_net", rate: number_to_percentage(rules.rate.value * 100, precision: 2, strip_insignificant_zeros: true)) %></p>
+          <p class="text-sm text-secondary" data-zakah-rate><%= t("zakah.result.rate_of_net", rate: zakah_rate(rules)) %></p>
         <% end %>
         <%= render "zakah/family_food", result: result %>
       </div>

@@ -32,4 +32,10 @@ en:
       title: Assets
     total:
       amount: Zakatable total
+      sections:
+        crypto: Crypto
+        depository: Cash and bank accounts
+        pension: Pensions
+        vehicle: Vehicles
+      subtotal: Subtotal
       title: Total

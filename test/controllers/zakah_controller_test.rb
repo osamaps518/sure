@@ -107,16 +107,18 @@ class ZakahControllerTest < ActionDispatch::IntegrationTest
     assert_select "main form[action=?]", chats_path, count: 0
   end
 
-  test "the madhab picker offers the four schools, with Maliki as the default" do
+  test "the header opens the custom rules dialog from a single madhab button" do
     set_preferences("preview_features_enabled" => true, "zakah_enabled" => true)
     Zakah::PriceHistory.any_instance.stubs(:import_if_missing).returns(Zakah::PriceHistory::Status.new)
 
     get zakah_path
 
     assert_response :success
-    options = css_select("[data-zakah-madhab-picker] [role=option]")
-    assert_equal %w[hanafi maliki shafii hanbali], options.map { |option| option["data-value"] }
-    assert_equal [ "Maliki (default)" ], options.select { |option| option["aria-selected"] == "true" }.map { |option| option.text.strip }
+    assert_select "[data-controller=zakah-disclosures] > header" do
+      assert_select "a", count: 1
+      assert_select "a[href=?][data-turbo-frame=modal]", edit_zakah_custom_madhab_path, text: "Choose my madhab"
+      assert_select "form", count: 0
+    end
     assert_select "[data-zakah-rule-note]", count: 0
   end
 
@@ -269,6 +271,11 @@ class ZakahControllerTest < ActionDispatch::IntegrationTest
     assert_select "[data-zakah-step=assets]", text: /\$5,000\.00/
     assert_select "[data-zakah-step=assets] tbody tr span", text: I18n.t("zakah.lines.type_ruling"), count: 0
     assert_select "[data-zakah-step=total]", text: /\$5,000\.00/
+    assert_select "[data-zakah-step=total] [data-zakah-total-section=depository]" do
+      assert_select "h3", text: I18n.t("zakah.total.sections.depository")
+      assert_select "tbody th", text: /Checking Account/
+      assert_select "tbody td.privacy-sensitive", text: "$5,000.00"
+    end
     assert_select "[data-zakah-step=assets]", text: /#{Regexp.escape(I18n.t("zakah.assets.interest_note"))}/
   end
 
@@ -585,6 +592,11 @@ class ZakahControllerTest < ActionDispatch::IntegrationTest
     assert_select "[data-zakah-valued-on]", text: "Hawl completed and valued on 06-16-2026 (1 Muharram 1448 AH).", count: 1
     assert_select "[data-zakah-rate]", text: I18n.t("zakah.result.rate_of_net", rate: "2.5%")
     assert_select "p", text: I18n.t("zakah.summary.first_year_only"), count: 0
+    assert_select "[data-zakah-summary=due] [data-zakah-explanation=due]" do
+      assert_select "[data-zakah-explanation-row=net] dd", text: "$20,000.00"
+      assert_select "[data-zakah-explanation-row=due] dd", text: "$20,000.00 × 2.5% = $500.00"
+      assert_select "p", text: /06-16-2026 \(1 Muharram 1448 AH\)/
+    end
   end
 
   test "a pending hawl values today and says when the hawl completes" do

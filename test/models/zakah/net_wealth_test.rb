@@ -246,6 +246,7 @@ class Zakah::NetWealthTest < ActiveSupport::TestCase
 
     assert_equal usd(1000), result.zakatable_total
     assert_equal usd(-200), result.lines.find { |line| line.account == @depository }.value
+    assert_equal [ account ], result.total_lines.map(&:account)
   end
 
   test "a revoked share drops the account" do
@@ -485,6 +486,7 @@ class Zakah::NetWealthTest < ActiveSupport::TestCase
     assert_equal usd(550000), result.lines.sole.value
     assert_equal usd(0), result.zakatable_total
     assert_empty result.total_gaps
+    assert_empty result.total_lines
   end
 
   test "an exempt asset's missing rate doesn't hide the total" do

@@ -6,16 +6,16 @@
       <h1 class="text-2xl font-semibold text-primary"><%= t(".title") %></h1>
       <%= render DS::Pill.new(label: t("shared.preview"), size: :md) %>
     </div>
-    <%= render "zakah/madhab_picker", setting: @setting %>
+    <%= render DS::Link.new(text: t("zakah.madhabs.edit_custom"), href: edit_zakah_custom_madhab_path, variant: :secondary, frame: :modal) %>
   </header>
 
-  <%= render "zakah/summary", result: @result, net: @net.net.amount, nisab: @nisab, hawl: @hawl, rules: @rules,
-                              today: @today, gap_groups: gap_groups, preparing_prices: @prices.importing %>
+  <%= render "zakah/summary", result: @result, breakdown: @breakdown, net_figures: @net, net: @net.net.amount, nisab: @nisab,
+                              hawl: @hawl, rules: @rules, today: @today, gap_groups: gap_groups, preparing_prices: @prices.importing %>
 
   <ol class="space-y-4">
     <% steps = {
          assets: { breakdown: @breakdown, rules: @rules },
-         total: { breakdown: @breakdown },
+         total: { breakdown: @breakdown, rules: @rules },
          debts: { breakdown: @breakdown, net: @net, rules: @rules },
          nisab: { nisab: @nisab, rules: @rules, prices: @prices },
          hawl: { hawl: @hawl, history: @hawl_history, rules: @rules }
