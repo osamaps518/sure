@@ -19,6 +19,21 @@ class AssistantTest < ActiveSupport::TestCase
     assert_includes preview_classes, Assistant::Function::GetValuations
   end
 
+  test "zakah is offered to a guest only with both personal toggles enabled" do
+    tool = Assistant::Function::GetZakah
+    assert_not_includes Assistant.function_classes, tool
+
+    guest = family_guest
+    guest.update!(preferences: guest.preferences.to_h.merge("preview_features_enabled" => true, "zakah_enabled" => false))
+    assert_not_includes Assistant.function_classes(guest), tool
+
+    guest.update!(preferences: guest.preferences.merge("zakah_enabled" => true))
+    assert_includes Assistant.function_classes(guest), tool
+
+    guest.update!(preferences: guest.preferences.merge("preview_features_enabled" => false))
+    assert_not_includes Assistant.function_classes(guest), tool
+  end
+
   test "guest registry leaves out the tools that change categories and tags" do
     guest_classes = Assistant.function_classes(family_guest)
 
