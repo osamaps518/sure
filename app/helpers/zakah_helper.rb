@@ -118,6 +118,12 @@ module ZakahHelper
 
   def zakah_surplus_first?(rules) = rules.debts.value.fetch(:method) == :surplus_first
 
+  # Debts are ticked in the accounts form, not the debts form.
+  def zakah_select_debts_note
+    link = render(DS::Link.new(text: t("zakah.debts.accounts_link"), href: edit_zakah_accounts_path, variant: :default, frame: :modal))
+    tag.p(t("zakah.debts.select_debts_html", accounts_link: link), class: "text-sm text-secondary")
+  end
+
   def zakah_debt_offset_options
     ZakahAccountSetting::DEBT_OFFSETS.map { |offset| [ t("zakah.debt_offsets.#{offset}"), offset ] }
   end

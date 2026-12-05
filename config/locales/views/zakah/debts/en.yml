@@ -5,13 +5,13 @@ en:
       personal_need: A personal need, such as my home or the car I need
       surplus: Surplus to my needs
     debts:
+      accounts_link: your accounts
       deducted: Deducted
       edit:
         description: For each ticked asset that isn't zakatable, say whether you need it or it's surplus. Debt is set against surplus first, and only what surplus doesn't cover is deducted.
         empty: None of your ticked accounts is an asset that isn't zakatable.
         invalid: "%{account}: %{errors}"
         no_offsets: Your madhab doesn't set debts against your other assets, so there's nothing to answer here.
-        select_debts_html: Go to %{accounts_link} to choose which debts to include.
         title: Your debts
       eligible_debt: Debts
       interest_owed_note: Interest you owe isn't deducted. If a debt here includes interest, only the rest of it should count.

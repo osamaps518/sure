@@ -178,8 +178,8 @@ class Zakah::DebtsControllerTest < ActionDispatch::IntegrationTest
 
   private
     def assert_accounts_link
-      assert_select "dialog form p", text: "Go to Your accounts to choose which debts to include." do
-        assert_select "a[href=?][data-turbo-frame=modal]", edit_zakah_accounts_path, text: "Your accounts"
+      assert_select "dialog form p", text: "Tick your debts in your accounts to include them in the estimate." do
+        assert_select "a.text-link[href=?][data-turbo-frame=modal]", edit_zakah_accounts_path, text: "your accounts"
       end
     end
 

@@ -2,11 +2,7 @@
 <% owed_lines = breakdown.owed_lines %>
 <% deducted = zakah_amount(net.deductible.amount) %>
 <%= render "zakah/step", key: :debts, title: t("zakah.debts.title"), figure: deducted, private_figure: true, gap_groups: gap_groups do %>
-  <% if breakdown.debt_lines.empty? %>
-    <p class="text-sm text-secondary">
-      <%= t("zakah.debts.select_debts_html", accounts_link: render("zakah/debts/accounts_link")) %>
-    </p>
-  <% end %>
+  <%= zakah_select_debts_note if breakdown.debt_lines.empty? %>
   <% if owed_lines.any? %>
     <%= render "zakah/lines", lines: owed_lines, label: t("zakah.debts.table_label") %>
   <% end %>

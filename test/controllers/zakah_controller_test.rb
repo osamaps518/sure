@@ -366,7 +366,7 @@ class ZakahControllerTest < ActionDispatch::IntegrationTest
     assert_select "[data-zakah-step=debts] tbody tr", text: /#{Regexp.escape(loan.name)}/ do
       assert_select "td", text: "$0.00"
     end
-    assert_select "[data-zakah-step=debts] p", text: /Tick your debts in Your accounts/, count: 0
+    assert_select "[data-zakah-step=debts] p", text: /Tick your debts in your accounts/, count: 0
   end
 
   test "with no accounts chosen the total links to the assets step" do
@@ -674,8 +674,8 @@ class ZakahControllerTest < ActionDispatch::IntegrationTest
 
   private
     def assert_debt_selection_link
-      assert_select "[data-zakah-step=debts] p", text: "Tick your debts in Your accounts to include them in the estimate." do
-        assert_select "a[href=?][data-turbo-frame=modal]", edit_zakah_accounts_path, text: "Your accounts"
+      assert_select "[data-zakah-step=debts] p", text: "Tick your debts in your accounts to include them in the estimate." do
+        assert_select "a.text-link[href=?][data-turbo-frame=modal]", edit_zakah_accounts_path, text: "your accounts"
       end
     end
 

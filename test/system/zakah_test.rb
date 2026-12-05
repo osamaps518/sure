@@ -146,7 +146,7 @@ class ZakahTest < ApplicationSystemTestCase
     visit zakah_path
 
     open_step("debts")
-    within("[data-zakah-step=debts]") { click_link I18n.t("zakah.accounts.edit.title") }
+    within("[data-zakah-step=debts]") { click_link I18n.t("zakah.debts.accounts_link") }
     within("dialog[open]") do
       assert_text I18n.t("zakah.accounts.edit.empty")
       click_button I18n.t("shared.cancel")
@@ -156,7 +156,7 @@ class ZakahTest < ApplicationSystemTestCase
     within("[data-zakah-step=debts]") { click_link I18n.t("zakah.debts.open_form") }
     within("dialog[open]") do
       assert_text I18n.t("zakah.debts.edit.title")
-      click_link I18n.t("zakah.accounts.edit.title")
+      click_link I18n.t("zakah.debts.accounts_link")
     end
     within("dialog[open]") do
       assert_text I18n.t("zakah.accounts.edit.empty")
