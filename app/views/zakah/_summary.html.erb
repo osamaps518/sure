@@ -11,7 +11,7 @@
 <% fragment_link = { turbo: false, action: "click->zakah-disclosures#open" } %>
 
 <%= render DS::Card.new(class: "gap-4", data: { zakah_summary: result.status }, aria: { label: t(".title") }) do %>
-  <div class="flex items-center justify-between gap-2">
+  <div class="grid grid-cols-[1fr_auto] items-center gap-x-3 gap-y-2 sm:grid-cols-[1fr_auto_auto]">
     <div class="flex flex-wrap items-center gap-2">
       <% if preparing_only %>
         <%= render DS::Pill.new(label: t("zakah.nisab.preparing.title"), size: :md) %>
@@ -24,8 +24,11 @@
         <%= render DS::Link.new(text: t(".review_items", count: gap_count), href: "##{zakah_step_anchor(first_step)}", variant: :default, data: fragment_link) %>
       <% end %>
     </div>
-    <%= render "zakah/summary_explanation", result: result, breakdown: breakdown, net: net_figures, nisab: nisab, rules: rules,
+    <%= render "zakah/family_food", result: result %>
+    <div class="col-start-2 row-start-1 sm:col-start-3">
+      <%= render "zakah/summary_explanation", result: result, breakdown: breakdown, net: net_figures, nisab: nisab, rules: rules,
                                             valued_on: hawl.complete ? anniversary : format_date(valued_on) %>
+    </div>
   </div>
 
   <div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
@@ -45,7 +48,6 @@
         <% if result.status == :due %>
           <p class="text-sm text-secondary" data-zakah-rate><%= t("zakah.result.rate_of_net", rate: zakah_rate(rules)) %></p>
         <% end %>
-        <%= render "zakah/family_food", result: result %>
       </div>
 
       <div class="flex flex-wrap items-center gap-x-5 gap-y-1 text-sm text-secondary">
