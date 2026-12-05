@@ -222,6 +222,76 @@ class Zakah::HawlTest < ActiveSupport::TestCase
     assert_equal start + 3, status.found_start_on
   end
 
+  test "under Hanafi a history all below nisab with wealth left is below nisab today" do
+    first = @day - 1.year
+    seed_checking_balances(@user, first - 1 => 400)
+    seed_metal_quotes(first, @day)
+    ZakahSetting.create!(user: @user, madhab: "hanafi")
+
+    status = Zakah::Hawl.new(@user.reload).status(@day)
+
+    assert status.below_nisab_today
+    assert_nil status.found_start_on
+    assert_nil status.since_at_least_on
+    assert_nil status.anniversary_on
+    assert_empty status.gaps
+    assert_equal :below_nisab, result_of(status).status
+  end
+
+  test "under Hanafi lows back to an unknown day are below nisab today" do
+    seed_checking_balances(@user, @day - 8 => 400)
+    seed_metal_quotes(@day - 2, @day)
+    ZakahSetting.create!(user: @user, madhab: "hanafi")
+
+    status = Zakah::Hawl.new(@user.reload).status(@day)
+
+    assert status.below_nisab_today
+    assert_nil status.found_start_on
+    assert_nil status.since_at_least_on
+    assert_empty status.gaps
+  end
+
+  test "under Hanafi a low today passes back to the start it doesn't break" do
+    seed_checking_balances(@user, @day - 6 => 0, @day - 5 => 1000, @day - 2 => 400)
+    seed_metal_quotes(@day - 10, @day)
+    ZakahSetting.create!(user: @user, madhab: "hanafi")
+
+    status = Zakah::Hawl.new(@user.reload).status(@day)
+
+    assert_equal @day - 5, status.found_start_on
+    assert_not status.below_nisab_today
+    assert_equal [ gap(:hawl_start_unconfirmed, @day - 5) ], status.gaps
+  end
+
+  test "under Hanafi a low on the anniversary keeps the hawl but no zakah is due" do
+    today = HAWL_ANNIVERSARY_ON
+    travel_to_family_day(@user, today)
+    seed_confirmed_balances(HAWL_START_ON + 2 => 400, HAWL_START_ON + 3 => 1200, today => 400).update!(madhab: "hanafi")
+    seed_metal_quotes(HAWL_START_ON - 1, today)
+
+    status = Zakah::Hawl.new(@user.reload).status(today)
+
+    assert_nil status.reset
+    assert_equal HAWL_START_ON, status.confirmed_start_on
+    assert status.complete
+    assert_equal :below_nisab, result_of(status).status
+  end
+
+  test "under Hanafi a found start with a low on its anniversary makes no zakah due" do
+    today = HAWL_ANNIVERSARY_ON
+    travel_to_family_day(@user, today)
+    seed_checking_balances(@user, HAWL_START_ON - 1 => 0, HAWL_START_ON => 1000, today => 400)
+    seed_metal_quotes(HAWL_START_ON - 1, today)
+    ZakahSetting.create!(user: @user, madhab: "hanafi")
+
+    status = Zakah::Hawl.new(@user.reload).status(today)
+
+    assert_equal HAWL_START_ON, status.found_start_on
+    assert_equal today, status.anniversary_on
+    assert_not status.below_nisab_today
+    assert_not_equal :due, result_of(status).status
+  end
+
   test "an unvalued day does not break a confirmed hawl" do
     start = HAWL_START_ON
     today = start + 9
@@ -482,13 +552,17 @@ class Zakah::HawlTest < ActiveSupport::TestCase
     end
 
     def assert_500_due(status)
-      rules = Zakah::Madhabs::Maliki.new
-      net = Zakah::Calculator.net(status.valuation_breakdown, rules: rules).net
-      comparison = Zakah::Calculator.compare(net: net, nisab: status.valuation_nisab)
-      result = Zakah::Calculator.result(hawl: status, comparison: comparison, net: net, rules: rules)
+      result = result_of(status)
 
       assert_equal :due, result.status
       assert_equal Money.new(500, "USD"), result.due
+    end
+
+    def result_of(status)
+      rules = @user.zakah_setting_or_default.rules
+      net = Zakah::Calculator.net(status.valuation_breakdown, rules: rules).net
+      comparison = Zakah::Calculator.compare(net: net, nisab: status.valuation_nisab)
+      Zakah::Calculator.result(hawl: status, comparison: comparison, net: net, rules: rules)
     end
 
     def gap(reason, on, subject = nil) = Zakah::Gap.new(reason: reason, subject: subject, on: on)

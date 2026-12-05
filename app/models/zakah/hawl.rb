@@ -112,8 +112,11 @@ class Zakah::Hawl
 
     # Walks back from today to the last valued day that breaks the hawl. A low
     # that doesn't break it (:at_ends) is passed over, so the start is the
-    # earliest day at or above nisab since that break.
+    # earliest day at or above nisab since that break. A walk that passes over
+    # only lows to an unknown day or the history limit found no start and
+    # today is below nisab, as a low today shows under :any_day.
     def discover_start(first, today, breakdowns, thresholds)
+      below_today = { found_start_on: nil, below_nisab_today: true, gaps: [] }
       first_above = nil
       today.downto(first) do |day|
         net, comparison = comparison_on(day, breakdowns, thresholds)
@@ -125,10 +128,13 @@ class Zakah::Hawl
 
           return { found_start_on: first_above, below_nisab_today: first_above.nil?, gaps: [] }
         when :incomplete
+          return below_today if first_above.nil? && day < today
+
           gaps = [ Zakah::Gap.new(reason: :hawl_day_unknown, on: day), *comparison.gaps ].uniq
           return { since_at_least_on: first_above, gaps: gaps }
         end
       end
+      return below_today if first_above.nil?
 
       { since_at_least_on: first_above, gaps: [ Zakah::Gap.new(reason: :hawl_history_limit, on: first) ] }
     end
