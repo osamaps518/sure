@@ -56,9 +56,20 @@ class Zakah::AccountsControllerTest < ActionDispatch::IntegrationTest
     assert_select "turbo-frame#modal", count: 1
     assert_select "turbo-frame#modal dialog form[action=?][data-turbo-frame=_top]", zakah_accounts_path
     assert_select "turbo-frame#modal form input[name=_method][value=patch]"
-    assert_select "turbo-frame#modal p", text: /exempt assets.*Your home is exempt from zakah.*Land bought to resell is zakatable.*your personal-need or surplus answers in Debts count/
+    assert_select "turbo-frame#modal p", text: I18n.t("zakah.accounts.edit.description_with_offsets")
     assert_select "turbo-frame#modal tbody input[type=checkbox]:not([checked])"
     assert_select "turbo-frame#modal a[href=?]", new_account_path, count: 0
+  end
+
+  test "without surplus-first debts the form doesn't ask for exempt assets" do
+    set_preferences("preview_features_enabled" => true, "zakah_enabled" => true)
+    Zakah::Madhabs::Islamweb.any_instance.stubs(:debts).returns(Zakah::Ruling.new(value: { method: :full }, sources: []))
+
+    get edit_zakah_accounts_path, headers: { "Turbo-Frame" => "modal" }
+
+    assert_response :success
+    assert_select "turbo-frame#modal p", text: I18n.t("zakah.accounts.edit.description")
+    assert_select "turbo-frame#modal p", text: /exempt assets/, count: 0
   end
 
   test "an empty accounts form links to the account type chooser" do

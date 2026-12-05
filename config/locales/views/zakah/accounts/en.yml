@@ -6,8 +6,8 @@ en:
         add_account: Add an account
         assets: Assets
         debts: Debts
-        description: Tick the accounts that are yours, including exempt assets such as your home or the car you use. Your home is exempt from zakah. Land bought to resell is zakatable.
-        description_with_offsets: Tick the accounts that are yours, including exempt assets such as your home or the car you use. Your home is exempt from zakah. Land bought to resell is zakatable. Tick exempt assets so your personal-need or surplus answers in Debts count.
+        description: Tick the accounts that are yours. Each zakatable one counts in full.
+        description_with_offsets: Tick the accounts that are yours. Each zakatable one counts in full. Also tick exempt assets you own, such as your home or the car you use. They aren't counted as zakatable, but your personal-need or surplus answer in Debts needs them.
         empty: You have no accounts yet.
         invalid: "%{account}: %{errors}"
         title: Your accounts
