@@ -14,7 +14,7 @@
         <div class="flex min-w-0 flex-wrap items-center justify-end gap-x-2 gap-y-1 text-right">
           <span class="<%= class_names("break-words text-sm tabular-nums text-secondary", "privacy-sensitive": private_figure) %>"><%= figure %></span>
           <% if owned.any? %>
-            <%= render DS::Pill.new(label: t("zakah.step.warning_count", count: owned.size), tone: :warning, marker: false) %>
+            <%= render DS::Pill.new(label: t("zakah.step.review_count", count: owned.size), tone: :warning, marker: false) %>
           <% end %>
         </div>
         <%= disclosure_chevron %>
@@ -31,7 +31,7 @@
     <span><%= t("zakah.step.incomplete") %></span>
     <% inherited.each do |owner| %>
       <%= render DS::Link.new(text: t("zakah.step.see_step", number: zakah_step_number(owner)),
-                             href: "##{zakah_step_anchor(owner)}",
+                             href: "##{zakah_step_anchor(owner)}", variant: :default,
                              data: { turbo: false, action: "click->zakah-disclosures#open" }) %>
     <% end %>
   </p>

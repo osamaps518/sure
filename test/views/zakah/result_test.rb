@@ -7,13 +7,15 @@ class Zakah::ResultViewTest < ActionView::TestCase
 
   setup do
     @anniversary = Date.new(2026, 3, 14)
+    Current.stubs(:family).returns(families(:dylan_family))
+    families(:dylan_family).stubs(:date_format).returns("%d.%m.%Y")
   end
 
   test "a due result shows the amount, the valuation date and the rate" do
     html = render_result(status: :due, due: Money.new(250, "USD"), anniversary_on: @anniversary, gaps: [])
 
     assert_includes html, "$250.00"
-    assert_includes html, I18n.t("zakah.result.valued_on", date: I18n.l(@anniversary, format: :long))
+    assert_includes html, "Valued on 14.03.2026"
     assert_includes html, I18n.t("zakah.result.rate_of_net", rate: "2.5%")
     assert_not_includes html, I18n.t("zakah.estimate_incomplete")
     assert_no_fatwa_links html
@@ -30,7 +32,7 @@ class Zakah::ResultViewTest < ActionView::TestCase
   test "a pending hawl shows when it completes and no amount" do
     html = render_result(status: :hawl_pending, due: nil, anniversary_on: @anniversary, gaps: [])
 
-    assert_includes html, I18n.t("zakah.result.hawl_pending", date: I18n.l(@anniversary, format: :long))
+    assert_includes html, "Hawl completes on 14.03.2026."
     assert_not_includes html, "$"
     assert_no_fatwa_links html
   end

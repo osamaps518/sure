@@ -30,7 +30,6 @@ en:
     estimate_incomplete: Estimate incomplete
     gap_actions:
       choose_kind: Choose a kind
-      review_found_date: Go to the date confirmation
       view_account: View account
     gaps:
       before_history: "%{account}: its balance history starts on %{date}, and not from a recorded zero, so the days before are unknown."
@@ -84,9 +83,9 @@ en:
     step:
       incomplete: "Incomplete:"
       see_step: See step %{number}
-      warning_count:
-        one: 1 warning
-        other: "%{count} warnings"
+      review_count:
+        one: 1 to review
+        other: "%{count} to review"
     treatments:
       cash_only: Cash only
       debt: Debt

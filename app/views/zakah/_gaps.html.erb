@@ -7,7 +7,7 @@
         <div class="min-w-0 break-words">
           <p class="text-primary"><%= zakah_gap_message(gap) %></p>
           <% if (action = zakah_gap_action(gap)) %>
-            <%= render DS::Link.new(**action) %>
+            <%= render DS::Link.new(variant: :default, **action) %>
           <% end %>
         </div>
       </li>

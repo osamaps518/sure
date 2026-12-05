@@ -57,7 +57,7 @@ class ZakahTest < ApplicationSystemTestCase
     within("[data-zakah-step=hawl]") { click_button "Confirm this date" }
     within("[data-zakah-step=result]") do
       assert_text "$500.00"
-      assert_text "Valued on June 16, 2026"
+      assert_text "Valued on 16.06.2026"
     end
     assert_equal HAWL_START_ON, @user.reload.zakah_setting.hawl_start_on
 
@@ -72,7 +72,7 @@ class ZakahTest < ApplicationSystemTestCase
       click_button "Save"
     end
     within("[data-zakah-step=result]") do
-      assert_text "Hawl completes on June 06, 2027."
+      assert_text "Hawl completes on 06.06.2027."
       assert_no_text "$"
     end
     open_step("hawl")

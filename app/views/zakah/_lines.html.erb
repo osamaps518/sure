@@ -3,7 +3,7 @@
   <% table.with_column(t("zakah.lines.account"), row_header: true) do |line| %>
     <span class="block text-sm text-primary"><%= line.account.name %></span>
     <% if line.history_starts_on %>
-      <span class="block text-xs text-secondary"><%= t("zakah.lines.history_from", date: l(line.history_starts_on, format: :long)) %></span>
+      <span class="block text-xs text-secondary"><%= t("zakah.lines.history_from", date: format_date(line.history_starts_on)) %></span>
     <% end %>
   <% end %>
   <% table.with_column(t("zakah.lines.ruling")) do |line| %>
