@@ -13,6 +13,18 @@ class Zakah::PriceHistoryTest < ActiveSupport::TestCase
     @lookback = Zakah::Rates::LOOKBACK_DAYS
     Balance.delete_all
     Rails.stubs(:cache).returns(ActiveSupport::Cache::MemoryStore.new)
+    # The families estimate's food-pack rate, covered here so each test only
+    # sees the imports it is about.
+    rate("AUD", @today)
+  end
+
+  test "the food pack's currency is imported for the valuation day" do
+    cover_metals
+    ExchangeRate.where(from_currency: "AUD").delete_all
+
+    assert_imports([ recent_import("AUD") ]) { assert history.import_if_missing.importing }
+    rate("AUD", @today)
+    assert_not history.missing?
   end
 
   test "a hawl start in 1900 only adds a lookback window for the missing start-date FX" do
@@ -141,6 +153,7 @@ class Zakah::PriceHistoryTest < ActiveSupport::TestCase
     hole = (valued_on - @lookback)..valued_on
     cover_pair("XAU", from: @recent_start)
     (@recent_start..@today).each { |day| rate("XAG", day) unless hole.cover?(day) }
+    rate("AUD", valued_on)
 
     assert_imports([ recent_import("XAG") ]) { assert history(valued_on: valued_on).import_if_missing.importing }
     rate("XAG", hole.begin)
@@ -151,7 +164,7 @@ class Zakah::PriceHistoryTest < ActiveSupport::TestCase
     valued_on = @today - 2.years
     assert_imports([ recent_import("XAU"), recent_import("XAG") ]) { assert history.import_if_missing.importing }
 
-    expected = %w[XAU XAG].map { |code| [ code, @currency, valued_on - @lookback, valued_on ] }
+    expected = %w[XAU XAG AUD].map { |code| [ code, @currency, valued_on - @lookback, valued_on ] }
     assert_imports(expected) { assert history(valued_on: valued_on).import_if_missing.importing }
   end
 

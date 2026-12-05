@@ -54,6 +54,9 @@ class Zakah::PriceHistory
           dates[[ code, currency ]].merge(recent_start..today)
           dates[[ code, currency ]] << @valued_on if @valued_on < recent_start
         end
+        # The families estimate prices its food pack on the valuation day.
+        food_currency = Zakah::FamilyFood::COST_CURRENCY
+        dates[[ food_currency, currency ]] << @valued_on unless food_currency == currency
 
         merge_rate_dates(dates, @net_wealth.rate_windows_between(recent_start, today))
         [ @valued_on, @hawl_start_on ].compact.uniq.each do |date|

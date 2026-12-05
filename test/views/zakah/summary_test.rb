@@ -146,6 +146,21 @@ class Zakah::SummaryViewTest < ActionView::TestCase
     assert_select "a[href='#zakah-step-assets']", text: "Review 1 item"
   end
 
+  test "due says how many families it could feed, linking the food pack's source" do
+    render_summary(status: :due, due: Money.new(1_000, "AUD"), confirmed_start_on: @start, anniversary_on: @anniversary, complete: true)
+
+    assert_select "[data-zakah-rate] + [data-zakah-family-food]" do
+      assert_select ".privacy-sensitive", text: "10 families"
+      assert_select "a[href=?][target=_blank]", Zakah::FamilyFood::SOURCE.url, text: /Islamic Relief Australia/
+    end
+  end
+
+  test "the families estimate is hidden unless zakah is due" do
+    render_summary(status: :hawl_pending, confirmed_start_on: @start, anniversary_on: @anniversary)
+
+    assert_select "[data-zakah-family-food]", count: 0
+  end
+
   private
     def render_summary(status:, net: usd(10_000), threshold: usd(595), due: nil, owned: {}, preparing_prices: false, **hawl_attributes)
       hawl = Zakah::Hawl::Status.new(**{ found_start_on: nil, confirmed_start_on: nil, anniversary_on: nil,

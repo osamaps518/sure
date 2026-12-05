@@ -40,6 +40,7 @@
         <% if result.status == :due %>
           <p class="text-sm text-secondary" data-zakah-rate><%= t("zakah.result.rate_of_net", rate: number_to_percentage(rules.rate.value * 100, precision: 2, strip_insignificant_zeros: true)) %></p>
         <% end %>
+        <%= render "zakah/family_food", result: result %>
       </div>
 
       <div class="flex flex-wrap gap-x-5 gap-y-1 text-sm text-secondary">
