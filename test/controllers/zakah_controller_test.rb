@@ -58,6 +58,7 @@ class ZakahControllerTest < ActionDispatch::IntegrationTest
     assert_select "[data-zakah-step=assets] [data-zakah-gaps] a", count: 0
     assert_select "[data-zakah-step=assets] a[href=?][data-turbo-frame=modal]", edit_zakah_accounts_path,
                   text: I18n.t("zakah.assets.open_form"), count: 1
+    assert_debt_selection_link
     assert_select "[data-zakah-step=hawl] li p", text: /Your wealth could not be compared with nisab on /
     assert_select "[data-zakah-step=nisab] li p", text: "Silver price unavailable for this date."
     assert_select "[data-zakah-step=hawl] [data-zakah-hawl]", count: 0
@@ -132,6 +133,81 @@ class ZakahControllerTest < ActionDispatch::IntegrationTest
     end
   end
 
+  test "a failed import shows its retry deadline in the family's time zone until prices arrive" do
+    set_preferences("preview_features_enabled" => true, "zakah_enabled" => true)
+    @user.family.update!(timezone: "Asia/Jerusalem")
+    @user.update!(locale: "en")
+    now = Time.utc(2026, 6, 17, 17)
+    travel_to now
+    sign_in @user
+    today = now.in_time_zone(@user.family.resolved_time_zone).to_date
+    seed_checking_balances(@user, today - 1 => 1_000)
+    Rails.stubs(:cache).returns(ActiveSupport::Cache::MemoryStore.new)
+    ExchangeRate.stubs(:import_provider_rates).raises(Faraday::TimeoutError, "private provider detail")
+
+    assert_enqueued_jobs(1, only: Zakah::PriceHistoryImportJob) { get zakah_path }
+
+    assert_response :success
+    assert_select "[data-zakah-nisab=preparing]"
+    perform_enqueued_jobs(only: Zakah::PriceHistoryImportJob)
+    assert_equal 2, DebugLogEntry.where(family: @user.family, source: "zakah_price_history").count
+
+    2.times do
+      travel 1.hour
+      assert_no_enqueued_jobs(only: Zakah::PriceHistoryImportJob) { get zakah_path }
+
+      assert_response :success
+      assert_select "[data-zakah-nisab=preparing]", count: 0
+      assert_select "[data-zakah-step=nisab] [data-zakah-nisab=retry]",
+                    text: /Prices couldn’t be downloaded\. The page will try again after June 18, 2026 02:00\./, count: 1
+      assert_select "[data-zakah-step=nisab] li p", text: "Silver price unavailable for this date."
+      assert_not_includes response.body, "private provider detail"
+    end
+
+    seed_metal_quotes(today - 1.year, today)
+    assert_no_enqueued_jobs(only: Zakah::PriceHistoryImportJob) { get zakah_path }
+
+    assert_response :success
+    assert_select "[data-zakah-nisab=preparing], [data-zakah-nisab=retry]", count: 0
+    assert_select "[data-zakah-nisab=threshold]", text: /\$595\.00/
+  end
+
+  test "a throttled historical FX window shows its retry notice with metal prices available" do
+    enable_zakah_for_walk
+    account = seed_anniversary_example(@user)
+    account.update!(currency: "EUR")
+    account.balances.update_all(currency: "EUR")
+    ExchangeRate.create!(from_currency: "EUR", to_currency: "USD", date: HAWL_TODAY, rate: 2)
+    assert @user.create_zakah_setting!.confirm_hawl_start(HAWL_START_ON)
+    Rails.stubs(:cache).returns(ActiveSupport::Cache::MemoryStore.new)
+    ExchangeRate.expects(:import_provider_rates).with(has_entry(from: "EUR")).once.returns(0)
+
+    perform_enqueued_jobs(only: Zakah::PriceHistoryImportJob) { get zakah_path }
+    assert_no_enqueued_jobs(only: Zakah::PriceHistoryImportJob) { get zakah_path }
+
+    assert_response :success
+    assert_select "[data-zakah-nisab=threshold]", text: /\$595\.00/
+    assert_select "[data-zakah-nisab=retry]", count: 1
+    assert_select "[data-zakah-step=assets] li p",
+                  text: I18n.t("zakah.gaps.missing_fx_rate", account: account.name, date: "16.06.2026")
+  end
+
+  test "legacy attempts show retry guidance without a deadline" do
+    enable_zakah_for_walk
+    Rails.stubs(:cache).returns(ActiveSupport::Cache::MemoryStore.new)
+    first = HAWL_TODAY - 1.year - Zakah::Rates::LOOKBACK_DAYS
+    %w[XAU XAG].each do |metal|
+      key = [ "zakah_price_history", :attempt, metal, @user.family.primary_currency_code, first, HAWL_TODAY ].join(":")
+      Rails.cache.write(key, "legacy", expires_in: 1.hour)
+    end
+
+    assert_no_enqueued_jobs(only: Zakah::PriceHistoryImportJob) { get zakah_path }
+
+    assert_response :success
+    assert_select "[data-zakah-nisab=preparing]", count: 0
+    assert_select "[data-zakah-nisab=retry]", text: /#{Regexp.escape(I18n.t("zakah.nisab.retry.later"))}/, count: 1
+  end
+
   test "preparing prices alone do not create a summary review action" do
     set_preferences("preview_features_enabled" => true, "zakah_enabled" => true)
     Zakah::PriceHistory.any_instance.stubs(:import_if_missing).returns(true)
@@ -154,6 +230,7 @@ class ZakahControllerTest < ActionDispatch::IntegrationTest
 
     assert_select "[data-zakah-step=assets]", text: /Checking Account/
     assert_select "[data-zakah-step=assets]", text: /\$5,000\.00/
+    assert_select "[data-zakah-step=assets] tbody tr span", text: I18n.t("zakah.lines.type_ruling")
     assert_select "[data-zakah-step=total]", text: /\$5,000\.00/
     assert_select "[data-zakah-step=assets]", text: /#{Regexp.escape(I18n.t("zakah.assets.interest_note"))}/
   end
@@ -172,6 +249,54 @@ class ZakahControllerTest < ActionDispatch::IntegrationTest
       assert_select "a[href=?][data-turbo-frame=modal]", edit_zakah_accounts_path, text: I18n.t("zakah.gap_actions.choose_kind")
     end
     assert_select "[data-zakah-inherited-gaps=total] a[href='#zakah-step-assets']"
+    assert_select "[data-zakah-step=assets] tbody tr span", text: I18n.t("zakah.lines.pension_hint")
+  end
+
+  test "assets explain the incomplete estimate for a pension and savings gold" do
+    enable_zakah_for_walk
+    pension = accounts(:investment)
+    gold = accounts(:other_asset)
+    pension.accountable.update!(subtype: "401k")
+    ZakahAccountSetting.create!(user: @user, account: pension, included: true)
+    ZakahAccountSetting.create!(user: @user, account: gold, included: true, asset_kind: "savings_gold")
+    [ pension, gold ].each { |account| create_balance(account: account, date: HAWL_TODAY - 1, balance: 2_000) }
+    seed_metal_quotes(HAWL_TODAY - 1.year, HAWL_TODAY)
+
+    get zakah_path
+
+    assert_response :success
+    assert_select "[data-zakah-step=assets] [data-zakah-gaps]" do
+      assert_select "li p", text: /#{Regexp.escape(pension.name)} has no settled ruling in this madhab yet. The estimate stays incomplete while this account is ticked\./, count: 1
+      assert_select "li p", text: /#{Regexp.escape(gold.name)} is valued by its pure gold weight.*estimate stays incomplete while this account is ticked\./, count: 1
+      assert_select "li p", text: /untick/i, count: 0
+      [ pension, gold ].each do |account|
+        assert_select "a[href=?]", account_path(account), text: I18n.t("zakah.gap_actions.view_account")
+      end
+    end
+    assert_select "[data-zakah-step=assets] tbody tr", text: /#{Regexp.escape(pension.name)}/ do
+      assert_select "span", text: I18n.t("zakah.treatments.review")
+      assert_select "span", text: I18n.t("zakah.lines.type_ruling")
+    end
+    assert_select "[data-zakah-step=assets] tbody tr", text: /#{Regexp.escape(gold.name)}/ do
+      assert_select "span", text: I18n.t("zakah.treatments.pure_gold_weight")
+      assert_select "span", text: I18n.t("zakah.lines.type_ruling"), count: 0
+    end
+  end
+
+  test "an investment with a kind and no subtype retains its kind-based treatment" do
+    set_preferences("preview_features_enabled" => true, "zakah_enabled" => true)
+    investment = accounts(:investment)
+    ZakahAccountSetting.create!(user: @user, account: investment, included: true, asset_kind: "trading")
+    create_balance(account: investment, date: Date.current, balance: 5_000)
+
+    get zakah_path
+
+    assert_response :success
+    assert_select "[data-zakah-step=assets] tbody tr", text: /#{Regexp.escape(investment.name)}/ do
+      assert_select "span", text: I18n.t("zakah.treatments.market_value")
+      assert_select "span", text: I18n.t("zakah.lines.pension_hint")
+      assert_select "span", text: I18n.t("zakah.lines.type_ruling"), count: 0
+    end
   end
 
   test "step 3 shows the debts, the surplus set against them and the amount deducted" do
@@ -221,10 +346,27 @@ class ZakahControllerTest < ActionDispatch::IntegrationTest
     get zakah_path
 
     step = "[data-zakah-step=debts]"
-    assert_select step, text: /#{Regexp.escape(accounts(:depository).name)}/
-    assert_select step, text: /#{Regexp.escape(I18n.t("zakah.treatments.overdrawn"))}/
-    assert_select step, text: /\$200\.00/
-    assert_select step, text: /#{Regexp.escape(I18n.t("zakah.debts.empty"))}/, count: 0
+    assert_select "#{step} tbody tr", text: /#{Regexp.escape(accounts(:depository).name)}/, count: 1 do
+      assert_select "span", text: I18n.t("zakah.treatments.overdrawn")
+      assert_select "span", text: I18n.t("zakah.lines.type_ruling"), count: 0
+      assert_select "td", text: "$200.00"
+    end
+    assert_debt_selection_link
+  end
+
+  test "a ticked zero-balance liability already counts as a debt selection" do
+    set_preferences("preview_features_enabled" => true, "zakah_enabled" => true)
+    loan = accounts(:loan)
+    ZakahAccountSetting.create!(user: @user, account: loan, included: true)
+    create_balance(account: loan, date: Date.current, balance: 0)
+
+    get zakah_path
+
+    assert_response :success
+    assert_select "[data-zakah-step=debts] tbody tr", text: /#{Regexp.escape(loan.name)}/ do
+      assert_select "td", text: "$0.00"
+    end
+    assert_select "[data-zakah-step=debts] p", text: /Tick your debts in Your accounts/, count: 0
   end
 
   test "with no accounts chosen the total links to the assets step" do
@@ -433,6 +575,8 @@ class ZakahControllerTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_select "[data-zakah-summary=due] [data-zakah-headline]", text: "$500.00"
     assert_select "[data-zakah-valued-on]", text: "Hawl completed and valued on 06-16-2026 (1 Muharram 1448 AH)."
+    assert_select "[data-zakah-summary-net]", text: "$20,000.00"
+    assert_select "[data-zakah-summary=due] p", text: I18n.t("zakah.summary.first_year_only"), count: 1
   end
 
   test "step 5 links to the asset gap when the start date is before an account's history" do
@@ -528,6 +672,12 @@ class ZakahControllerTest < ActionDispatch::IntegrationTest
   end
 
   private
+    def assert_debt_selection_link
+      assert_select "[data-zakah-step=debts] p", text: "Tick your debts in Your accounts to include them in the estimate." do
+        assert_select "a[href=?][data-turbo-frame=modal]", edit_zakah_accounts_path, text: "Your accounts"
+      end
+    end
+
     def set_preferences(prefs)
       @user.update!(preferences: (@user.preferences || {}).merge(prefs))
     end

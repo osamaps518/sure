@@ -56,6 +56,28 @@ class Zakah::DebtsControllerTest < ActionDispatch::IntegrationTest
     assert_select "turbo-frame#modal", count: 1
     assert_select "turbo-frame#modal dialog form[action=?][data-turbo-frame=_top]", zakah_debts_path
     assert_select "turbo-frame#modal form input[name=_method][value=patch]"
+    assert_accounts_link
+  end
+
+  test "the accounts link is available whether or not there are offset questions" do
+    enable_zakah
+    debt = tick(:loan)
+
+    get edit_zakah_debts_path
+
+    assert_response :success
+    assert_accounts_link
+    assert_select "p", text: I18n.t("zakah.debts.edit.empty")
+    assert_select "select[name=?]", "accounts[#{debt.account_id}][debt_offset]", count: 0
+
+    debt.update!(included: false)
+    vehicle = tick(:vehicle)
+    get edit_zakah_debts_path
+
+    assert_response :success
+    assert_accounts_link
+    assert_select "select[name=?]", "accounts[#{vehicle.account_id}][debt_offset]"
+    assert_select "form[action=?] button[type=submit]", zakah_debts_path, text: I18n.t("zakah.save")
   end
 
   test "a direct visit to edit has one modal frame" do
@@ -155,6 +177,12 @@ class Zakah::DebtsControllerTest < ActionDispatch::IntegrationTest
   end
 
   private
+    def assert_accounts_link
+      assert_select "dialog form p", text: "Go to Your accounts to choose which debts to include." do
+        assert_select "a[href=?][data-turbo-frame=modal]", edit_zakah_accounts_path, text: "Your accounts"
+      end
+    end
+
     def enable_zakah
       set_preferences("preview_features_enabled" => true, "zakah_enabled" => true)
     end

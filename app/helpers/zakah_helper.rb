@@ -105,6 +105,17 @@ module ZakahHelper
     zakah_treatment_label(treatment) if treatment
   end
 
+  def zakah_ruling_hint(account, treatment: nil)
+    return if treatment == :overdrawn
+
+    hint = if Zakah::Classification.ruling_key(account, nil)
+      t("zakah.lines.type_ruling")
+    elsif account.investment? && account.subtype.blank?
+      t("zakah.lines.pension_hint")
+    end
+    tag.span(hint, class: "block text-xs text-secondary") if hint
+  end
+
   def zakah_surplus_first?(rules) = rules.debts.value.fetch(:method) == :surplus_first
 
   def zakah_debt_offset_options

@@ -39,12 +39,16 @@ class Zakah::PriceHistoryImportJobTest < ActiveJob::TestCase
     imports = [ request("XAU"), request("XAG") ]
     @cache.write(imports.first.fetch(:pending_key), @token)
     @cache.write(imports.last.fetch(:pending_key), "new claim")
+    retry_at = Time.current + Zakah::PriceHistory::RETRY_AFTER
+    attempt_key = [ "zakah_price_history", :attempt, "XAU", @currency, @from, @to ].join(":")
+    @cache.write(attempt_key, { token: @token, retry_at: retry_at })
     ExchangeRate.stubs(:import_provider_rates).returns(0)
 
     Zakah::PriceHistoryImportJob.perform_now(@family, imports, @token)
 
     assert_not @cache.exist?(imports.first.fetch(:pending_key))
     assert_equal "new claim", @cache.read(imports.last.fetch(:pending_key))
+    assert_equal({ token: @token, retry_at: retry_at }, @cache.read(attempt_key))
   end
 
   private

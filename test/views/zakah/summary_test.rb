@@ -15,6 +15,7 @@ class Zakah::SummaryViewTest < ActionView::TestCase
     assert_select "[data-zakah-summary=due] [data-zakah-headline] .privacy-sensitive", text: "$250.00"
     assert_select "[data-zakah-headline] + [data-zakah-rate]", text: I18n.t("zakah.result.rate_of_net", rate: "2.5%")
     assert_select "[data-zakah-valued-on]", text: I18n.t("zakah.summary.completed_and_valued_on", date: I18n.l(@anniversary)), count: 1
+    assert_select "[data-zakah-valued-on] + p", text: I18n.t("zakah.summary.first_year_only"), count: 1
     assert_select "p", text: valued_on(@anniversary), count: 0
     assert_select "p", text: I18n.t("zakah.hawl.completed_on", date: I18n.l(@anniversary)), count: 0
     assert_select "[data-zakah-summary-net].privacy-sensitive", text: "$10,000.00"
@@ -33,14 +34,17 @@ class Zakah::SummaryViewTest < ActionView::TestCase
     assert_select "[data-zakah-summary=hawl_pending] [data-zakah-headline]", text: I18n.l(@anniversary)
     assert_select "[data-zakah-valued-on]", text: valued_on(@today), count: 1
     assert_select "[data-zakah-rate]", count: 0
+    assert_select "p", text: I18n.t("zakah.summary.first_year_only"), count: 0
     assert_select "[role=progressbar][aria-valuenow='99'][aria-label='354 of 355 days elapsed']"
   end
 
   test "below on an anniversary shows the valuation date and preserves a known zero" do
+    @today = @anniversary
     render_summary(status: :below_nisab, net: usd(0), confirmed_start_on: @start, anniversary_on: @anniversary, complete: true)
 
     assert_select "[data-zakah-headline]", text: I18n.t("zakah.summary.no_zakah_due")
     assert_select "[data-zakah-valued-on]", text: valued_on(@anniversary)
+    assert_select "p", text: I18n.t("zakah.summary.first_year_only"), count: 0
     assert_select "p", text: I18n.t("zakah.result.below_nisab", date: I18n.l(@anniversary))
     assert_select "[data-zakah-summary-net]", text: "$0.00"
     assert_select "[role=img][aria-label=?]", I18n.t("zakah.summary.wealth_below_nisab")
@@ -65,6 +69,7 @@ class Zakah::SummaryViewTest < ActionView::TestCase
 
     assert_select "[data-zakah-headline]", text: I18n.t("zakah.summary.unknown")
     assert_select "[data-zakah-valued-on]", text: valued_on(@today)
+    assert_select "p", text: I18n.t("zakah.summary.first_year_only"), count: 0
     assert_select "p", text: I18n.t("zakah.summary.hawl_reset", date: I18n.l(drop.on))
     assert_select "p", text: I18n.t("zakah.summary.hawl_found", date: I18n.l(found))
     assert_select "p", text: I18n.t("zakah.hawl.proposed_anniversary", date: I18n.l(proposed))
@@ -101,6 +106,7 @@ class Zakah::SummaryViewTest < ActionView::TestCase
     render_summary(status: :incomplete, net: nil, threshold: nil, confirmed_start_on: @start, anniversary_on: @anniversary, complete: true)
 
     assert_select "[data-zakah-summary=incomplete] [role=progressbar][aria-valuenow='100']"
+    assert_select "[data-zakah-valued-on] + p", text: I18n.t("zakah.summary.first_year_only"), count: 1
     assert_select "[role=img]", count: 0
   end
 

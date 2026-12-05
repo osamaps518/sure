@@ -17,6 +17,9 @@ en:
         short: Preparing prices
         title: Preparing your price history…
       quoted_on: "(price of %{date})"
+      retry:
+        after: "Prices couldn’t be downloaded. The page will try again after %{time}."
+        later: Prices couldn’t be downloaded. The page will try again later.
       threshold:
         gold: The nisab is %{amount}, valued in gold.
         lower: The nisab is %{amount}, the lower of the two values (%{metal}).

@@ -7,6 +7,10 @@
               errors: @invalid_setting.errors.full_messages.to_sentence)) %>
       <% end %>
 
+      <p class="text-sm text-secondary">
+        <%= t(".select_debts_html", accounts_link: render("zakah/debts/accounts_link")) %>
+      </p>
+
       <% if !@surplus_first %>
         <p class="text-sm text-secondary"><%= t(".no_offsets") %></p>
       <% elsif @settings.empty? %>

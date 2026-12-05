@@ -16,7 +16,8 @@
          assets: { breakdown: @breakdown, rules: @rules },
          total: { breakdown: @breakdown },
          debts: { breakdown: @breakdown, net: @net, rules: @rules },
-         nisab: { nisab: @nisab, rules: @rules, preparing_prices: @preparing_prices },
+         nisab: { nisab: @nisab, rules: @rules, preparing_prices: @preparing_prices,
+                  prices_retry_throttled: @prices_retry_throttled, prices_retry_at: @prices_retry_at },
          hawl: { hawl: @hawl, history: @hawl_history }
        } %>
     <% ZakahHelper::STEP_ORDER.each do |key| %>

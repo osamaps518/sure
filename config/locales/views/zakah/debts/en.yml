@@ -11,11 +11,12 @@ en:
         empty: None of your ticked accounts is an asset that isn't zakatable.
         invalid: "%{account}: %{errors}"
         no_offsets: Your madhab doesn't set debts against your other assets, so there's nothing to answer here.
+        select_debts_html: Go to %{accounts_link} to choose which debts to include.
         title: Your debts
       eligible_debt: Debts
-      empty: You haven't ticked any debts.
       interest_owed_note: Interest you owe isn't deducted. If a debt here includes interest, only the rest of it should count.
       open_form: Review your debts
+      select_debts_html: Tick your debts in %{accounts_link} to include them in the estimate.
       surplus_applied: Surplus set against them
       surplus_title: Surplus assets set against your debts
       table:

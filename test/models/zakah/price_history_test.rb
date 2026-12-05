@@ -177,12 +177,76 @@ class Zakah::PriceHistoryTest < ActiveSupport::TestCase
   end
 
   test "after an import that couldn't fill the range, the page waits before trying again" do
+    freeze_time
     subject = history
     ExchangeRate.stubs(:import_provider_rates).returns(0)
     perform_enqueued_jobs(only: Zakah::PriceHistoryImportJob) { subject.import_if_missing }
 
     assert_no_enqueued_jobs { assert_not subject.import_if_missing }
     assert_not subject.importing?
+    assert subject.retry_throttled?
+    assert_equal Time.current + Zakah::PriceHistory::RETRY_AFTER, subject.retry_at
+  end
+
+  test "an expired pending marker shows the original deadline and allows one new claim after it" do
+    freeze_time
+    deadline = Time.current + Zakah::PriceHistory::RETRY_AFTER
+    assert_enqueued_jobs(1) { assert history.import_if_missing }
+
+    travel Zakah::PriceHistory::PENDING_TTL + 1.second
+    2.times do
+      subject = history
+      assert_no_enqueued_jobs { assert_not subject.import_if_missing }
+      assert subject.retry_throttled?
+      assert_equal deadline, subject.retry_at
+      travel 1.hour
+    end
+
+    travel_to deadline + 1.second
+    assert_enqueued_jobs(1) { assert history.import_if_missing }
+    assert_no_enqueued_jobs { assert history.import_if_missing }
+  end
+
+  test "retry timing uses only missing windows and preparing takes precedence" do
+    freeze_time
+    first_deadline = Time.current + 2.hours
+    second_deadline = Time.current + Zakah::PriceHistory::RETRY_AFTER
+    Rails.cache.write(recent_cache_key(:attempt, "XAU"), { token: "earlier", retry_at: first_deadline }, expires_in: 2.hours)
+
+    subject = history
+    assert_imports([ recent_import("XAG") ]) { assert subject.import_if_missing }
+    assert_not subject.retry_throttled?
+
+    travel Zakah::PriceHistory::PENDING_TTL + 1.second
+    assert_no_enqueued_jobs { assert_not subject.import_if_missing }
+    assert_equal first_deadline, subject.retry_at
+
+    cover_pair("XAU", from: @recent_start)
+    Rails.cache.write(recent_cache_key(:pending, "XAU"), "earlier", expires_in: Zakah::PriceHistory::PENDING_TTL)
+
+    assert_no_enqueued_jobs { assert_not subject.import_if_missing }
+    assert_equal second_deadline, subject.retry_at
+
+    cover_pair("XAG", from: @recent_start)
+
+    assert_no_enqueued_jobs { assert_not subject.import_if_missing }
+    assert_not subject.retry_throttled?
+    assert_nil subject.retry_at
+  end
+
+  test "legacy UUID attempts are throttled without a known deadline until they expire" do
+    freeze_time
+    cover_pair("XAG", from: @recent_start)
+    Rails.cache.write(recent_cache_key(:attempt, "XAU"), "legacy", expires_in: 1.hour)
+
+    subject = history
+    assert_no_enqueued_jobs { assert_not subject.import_if_missing }
+    assert subject.retry_throttled?
+    assert_nil subject.retry_at
+    assert_equal "legacy", Rails.cache.read(recent_cache_key(:attempt, "XAU"))
+
+    travel 1.hour + 1.second
+    assert_enqueued_jobs(1) { assert subject.import_if_missing }
   end
 
   test "queue rejection or an enqueue exception releases pending and retry markers" do
@@ -190,11 +254,31 @@ class Zakah::PriceHistoryTest < ActiveSupport::TestCase
       .returns(false).then.raises(ActiveJob::EnqueueError).then.returns(Zakah::PriceHistoryImportJob.new)
 
     2.times do
-      assert_not history.import_if_missing
-      assert_not history.importing?
+      subject = history
+      assert_not subject.import_if_missing
+      assert_not subject.importing?
+      assert_not subject.retry_throttled?
     end
     assert history.import_if_missing
     assert history.importing?
+  end
+
+  test "queue rejection keeps a replacement claim owned by another token" do
+    pending_key = recent_cache_key(:pending, "XAU")
+    attempt_key = recent_cache_key(:attempt, "XAU")
+    other_attempt = { token: "new claim", retry_at: Time.current + Zakah::PriceHistory::RETRY_AFTER }
+    Zakah::PriceHistoryImportJob.expects(:perform_later).with do
+      Rails.cache.write(pending_key, "new claim")
+      Rails.cache.write(attempt_key, other_attempt)
+      true
+    end.returns(false)
+
+    assert history.import_if_missing
+
+    assert_equal "new claim", Rails.cache.read(pending_key)
+    assert_equal other_attempt, Rails.cache.read(attempt_key)
+    assert_nil Rails.cache.read(recent_cache_key(:pending, "XAG"))
+    assert_nil Rails.cache.read(recent_cache_key(:attempt, "XAG"))
   end
 
   private
@@ -205,6 +289,8 @@ class Zakah::PriceHistoryTest < ActiveSupport::TestCase
     def rate(code, date) = ExchangeRate.create!(from_currency: code, to_currency: @currency, date: date, rate: 2)
 
     def recent_import(from, to = @currency) = [ from, to, @recent_start - @lookback, @today ]
+
+    def recent_cache_key(kind, from) = [ "zakah_price_history", kind, *recent_import(from) ].join(":")
 
     def cover_pair(code, from:, except: [])
       from.step(@today, @lookback + 1) { |day| rate(code, day) unless except.include?(day) }

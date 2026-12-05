@@ -6,7 +6,7 @@ class Zakah::PriceHistory
   # Back off between page loads when the provider couldn't fill a range.
   RETRY_AFTER = 6.hours
 
-  attr_reader :user, :today
+  attr_reader :user, :today, :retry_at
 
   def self.recent_start(today) = today - 1.year
 
@@ -19,16 +19,24 @@ class Zakah::PriceHistory
   end
 
   def import_if_missing
+    @retry_throttled = false
+    @retry_at = nil
     missing = missing_windows
-    enqueue(missing) if missing.any?
-    importing?
+    return false if missing.empty?
+
+    enqueue(missing)
+    return true if pending_for?(missing)
+
+    attempts = Rails.cache.read_multi(*missing.map { |window| key(:attempt, window) }).values
+    @retry_throttled = attempts.any?
+    # Legacy claims are plain UUIDs and still expire on their original schedule.
+    @retry_at = attempts.filter_map { |attempt| attempt[:retry_at] if attempt.is_a?(Hash) }.min
+    false
   end
 
-  def importing?
-    Rails.cache.read_multi(*windows.keys.map { |window| key(:pending, window) }).any?
-  end
-
+  def importing? = pending_for?(missing_windows)
   def missing? = missing_windows.any?
+  def retry_throttled? = @retry_throttled == true
 
   private
     def family = user.family
@@ -77,11 +85,16 @@ class Zakah::PriceHistory
       end
     end
 
+    def pending_for?(missing)
+      Rails.cache.read_multi(*missing.map { |window| key(:pending, window) }).any?
+    end
+
     def enqueue(missing)
       claimed = []
       token = SecureRandom.uuid
       missing.each do |window|
-        next unless Rails.cache.write(key(:attempt, window), token, expires_in: RETRY_AFTER, unless_exist: true)
+        attempt = { token: token, retry_at: Time.current.utc + RETRY_AFTER }
+        next unless Rails.cache.write(key(:attempt, window), attempt, expires_in: RETRY_AFTER, unless_exist: true)
 
         claimed << window
         Rails.cache.write(key(:pending, window), token, expires_in: PENDING_TTL)
@@ -101,7 +114,8 @@ class Zakah::PriceHistory
           pending_key = key(:pending, window)
           attempt_key = key(:attempt, window)
           Rails.cache.delete(pending_key) if Rails.cache.read(pending_key) == token
-          Rails.cache.delete(attempt_key) if Rails.cache.read(attempt_key) == token
+          attempt = Rails.cache.read(attempt_key)
+          Rails.cache.delete(attempt_key) if attempt.is_a?(Hash) && attempt[:token] == token
         end
       end
     end

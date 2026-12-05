@@ -72,6 +72,9 @@
         <% elsif !below_today %>
           <p data-zakah-valued-on><%= t("zakah.result.valued_on", date: format_date(valued_on)) %></p>
         <% end %>
+        <% if !below_today && hawl.confirmed_start_on && valued_on < today %>
+          <p><%= t(".first_year_only") %></p>
+        <% end %>
 
         <% if hawl.reset %>
           <p><%= t(".hawl_reset", date: format_date(hawl.reset.on)) %></p>

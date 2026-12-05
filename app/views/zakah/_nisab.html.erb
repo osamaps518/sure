@@ -1,4 +1,4 @@
-<%# locals: (nisab:, rules:, preparing_prices:, gap_groups:) %>
+<%# locals: (nisab:, rules:, preparing_prices:, prices_retry_throttled:, prices_retry_at:, gap_groups:) %>
 <% pending = preparing_prices && nisab.threshold.nil? %>
 <% figure = pending ? t("zakah.nisab.preparing.short") : zakah_amount(nisab.threshold) %>
 <%= render "zakah/step", key: :nisab, title: t("zakah.nisab.title"), figure: figure, private_figure: !pending, gap_groups: gap_groups do %>
@@ -33,6 +33,15 @@
     <div data-zakah-nisab="preparing" class="space-y-2">
       <%= render DS::Alert.new(title: t("zakah.nisab.preparing.title"), message: t("zakah.nisab.preparing.message"), variant: :info) %>
       <%= render DS::Link.new(text: t("zakah.nisab.preparing.reload"), href: zakah_path, variant: :secondary, icon: "refresh-cw") %>
+    </div>
+  <% elsif prices_retry_throttled %>
+    <% message = if prices_retry_at
+         t("zakah.nisab.retry.after", time: l(prices_retry_at.in_time_zone, format: :long))
+       else
+         t("zakah.nisab.retry.later")
+       end %>
+    <div data-zakah-nisab="retry">
+      <%= render DS::Alert.new(message: message, variant: :warning) %>
     </div>
   <% end %>
 <% end %>

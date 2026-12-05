@@ -22,6 +22,7 @@
         <% else %>
           <span class="text-sm text-secondary"><%= zakah_type_ruling_label(account, rules) %></span>
         <% end %>
+        <%= zakah_ruling_hint(account) %>
       <% end %>
     <% end %>
   </section>
