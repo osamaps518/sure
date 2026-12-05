@@ -39,6 +39,7 @@ class ZakahTest < ApplicationSystemTestCase
     travel_to_family_day(@user, HAWL_TODAY)
     @user.family.update!(date_format: "%d.%m.%Y")
     account = seed_anniversary_example(@user)
+    ExchangeRate.create!(from_currency: "AUD", to_currency: "USD", date: HAWL_ANNIVERSARY_ON, rate: 1)
     enable_zakah
     sign_in @user
     visit zakah_path
@@ -53,12 +54,14 @@ class ZakahTest < ApplicationSystemTestCase
       assert_text(/#{Regexp.escape(I18n.t("zakah.summary.status.incomplete"))}/i)
       assert_link I18n.t("zakah.summary.review_items", count: 1)
       assert_selector "[data-zakah-summary-net]", text: "$30,000.00"
+      assert_selector "[data-zakah-family-food-text]", text: "Based on today's wealth, your zakah could feed 7 families for a month."
       click_link I18n.t("zakah.summary.review_hawl_date")
     end
 
     within("[data-zakah-step=hawl]") { click_button "Confirm this date" }
     within("[data-zakah-summary=due]") do
       assert_selector "[data-zakah-headline]", text: "$500.00"
+      assert_selector "[data-zakah-family-food-text]", text: "Your zakah could feed 5 families for a month."
       assert_text "Hawl completed and valued on 16.06.2026 (1 Muharram 1448 AH)."
       assert_no_text I18n.t("zakah.summary.first_year_only")
     end
@@ -66,7 +69,7 @@ class ZakahTest < ApplicationSystemTestCase
 
     assert_selector "details#zakah-step-hawl:not([open])"
     find("#zakah-step-hawl > summary").send_keys(:enter)
-    assert_selector "details#zakah-step-hawl[open] [data-zakah-hawl=start] dd", text: "26.06.2025 (1 Muharram 1447 AH)"
+    assert_selector "details#zakah-step-hawl[open] [data-zakah-hawl=start] dd", text: "16.06.2026 (1 Muharram 1448 AH)"
     within("[data-zakah-step=hawl]") { click_link I18n.t("zakah.hawl.open_form") }
     within("dialog[open]") do
       field = find("input[type=date][name='zakah_setting[hawl_start_on]']")
@@ -74,13 +77,16 @@ class ZakahTest < ApplicationSystemTestCase
       assert_equal HAWL_ANNIVERSARY_ON.iso8601, field.value
       click_button "Save"
     end
-    within("[data-zakah-summary=hawl_pending]") do
-      assert_selector "[data-zakah-headline]", text: "06.06.2027 (1 Muharram 1449 AH)"
-      assert_text "Valued on 17.06.2026"
+    within("[data-zakah-summary=due]") do
+      assert_selector "[data-zakah-headline]", text: "$500.00"
+      assert_text "Net zakatable wealth valued on 17.06.2026."
     end
     open_step("hawl")
     assert_selector "[data-zakah-step=hawl] [data-zakah-hawl=anniversary]",
                     text: "Hawl completes on 06.06.2027 (1 Muharram 1449 AH)."
+
+    within("[data-zakah-year=due]") { click_button "Mark as paid" }
+    assert_selector "[data-zakah-summary=hawl_pending] [data-zakah-headline]", text: "06.06.2027 (1 Muharram 1449 AH)"
 
     account.balances.find_by!(date: HAWL_TODAY, currency: account.currency).destroy!
     create_balance(account: account, date: HAWL_TODAY, balance: 400)

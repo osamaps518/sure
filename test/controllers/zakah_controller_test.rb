@@ -454,7 +454,7 @@ class ZakahControllerTest < ActionDispatch::IntegrationTest
     assert_equal HAWL_START_ON, @user.reload.zakah_setting.hawl_start_on
     assert_select "[data-zakah-step=hawl] [data-zakah-hawl=start] dd", text: "16.06.2026 (1 Muharram 1448 AH)"
     assert_select "[data-zakah-step=hawl] form[action=?]", zakah_hawl_path, count: 0
-    assert_select "[data-zakah-summary=hawl_pending]"
+    assert_select "[data-zakah-summary=due] [data-zakah-headline]", text: "$500.00"
     assert_select "[data-zakah-year=due] p", text: "$500.00"
   end
 
@@ -581,17 +581,20 @@ class ZakahControllerTest < ActionDispatch::IntegrationTest
     assert_select "[data-zakah-summary=below_nisab] p", text: I18n.t("zakah.summary.hawl_reset", date: "28.06.2025")
   end
 
-  test "a completed hawl moves to the history and the next hawl starts at its anniversary" do
+  test "a completed unpaid hawl stays in the headline while the next hawl starts" do
     set_preferences("preview_features_enabled" => true, "zakah_enabled" => true)
     today = Date.new(2026, 6, 17)
     travel_to @user.family.resolved_time_zone.local(2026, 6, 17, 12)
     seed_confirmed_year(today)
+    ExchangeRate.create!(from_currency: "AUD", to_currency: "USD", date: HAWL_ANNIVERSARY_ON, rate: 1)
+    ExchangeRate.create!(from_currency: "AUD", to_currency: "USD", date: today, rate: 2)
 
     get zakah_path
 
     assert_response :success
     assert_select "[data-zakah-step=hawl] [data-zakah-hawl=reset]", count: 0
-    assert_select "[data-zakah-summary=hawl_pending] [data-zakah-headline]", text: /06-06-2027/
+    assert_select "[data-zakah-summary=due] [data-zakah-headline] .privacy-sensitive", text: "$500.00"
+    assert_select "[data-zakah-family-food-text]", text: "Your zakah could feed 5 families for a month."
     assert_select "[data-zakah-step=hawl] [data-zakah-hawl=start] dd", text: "06-16-2026 (1 Muharram 1448 AH)"
     assert_select "[data-zakah-history]" do
       assert_select "[data-zakah-year=due]", count: 1
@@ -606,6 +609,7 @@ class ZakahControllerTest < ActionDispatch::IntegrationTest
     today = Date.new(2026, 6, 15)
     travel_to @user.family.resolved_time_zone.local(2026, 6, 15, 12)
     seed_confirmed_year(today)
+    ExchangeRate.create!(from_currency: "AUD", to_currency: "USD", date: today, rate: 1)
 
     get zakah_path
 
@@ -615,6 +619,7 @@ class ZakahControllerTest < ActionDispatch::IntegrationTest
     assert_select "[data-zakah-summary=hawl_pending] [data-zakah-headline]", text: /06-16-2026/
     assert_select "[data-zakah-valued-on]", text: "Valued on 06-15-2026", count: 1
     assert_select "[data-zakah-summary=hawl_pending] [data-zakah-headline]", text: /\$/, count: 0
+    assert_select "[data-zakah-family-food-text]", text: "Based on today's wealth, your zakah could feed 2 families for a month."
   end
 
   test "a completed hawl before the recent window still uses historical valuation" do

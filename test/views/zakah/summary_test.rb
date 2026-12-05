@@ -158,10 +158,10 @@ class Zakah::SummaryViewTest < ActionView::TestCase
     end
   end
 
-  test "the families estimate is hidden unless zakah is due" do
+  test "the food callout stays visible when it cannot calculate a count" do
     render_summary(status: :hawl_pending, confirmed_start_on: @start, anniversary_on: @anniversary)
 
-    assert_select "[data-zakah-family-food]", count: 0
+    assert_select "[data-zakah-family-food-text]", text: "Food impact estimate unavailable."
   end
 
   test "the explanation chains a due amount from the total, debts and surplus to the rate" do

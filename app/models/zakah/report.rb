@@ -39,6 +39,12 @@ class Zakah::Report
   # The user's own completed years, newest first.
   def years = @years ||= user.zakah_years.order(anniversary_on: :desc).to_a
 
+  def unpaid_year = years.find { |year| year.due_amount && !year.paid? }
+
+  def projected_due
+    Zakah::Calculator.projected_due(net: net.net, comparison: comparison, rules: rules) if valued_on == today
+  end
+
   def calendar = @calendar ||= Zakah::Calendar.for(rules.hawl.value.fetch(:calendar))
 
   private
