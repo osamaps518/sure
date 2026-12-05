@@ -3,6 +3,8 @@ en:
   zakah:
     hawl:
       below_today: Your wealth is below nisab today. There is no current hawl start date.
+      below_today_short: Below nisab today
+      choose_other_date: Use a different date
       completed_on: Hawl completed on %{date}.
       completes_on: Hawl completes on %{date}.
       confirm_found: Confirm this date

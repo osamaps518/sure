@@ -28,6 +28,9 @@ en:
       - Dhu al-Qadah
       - Dhu al-Hijjah
     estimate_incomplete: Estimate incomplete
+    gap_actions:
+      choose_kind: Choose a kind
+      view_account: View account
     gaps:
       before_history: "%{account}: its balance history starts on %{date}, and not from a recorded zero, so the days before are unknown."
       hawl_day_unknown: Your wealth could not be compared with nisab on %{date}.
@@ -50,9 +53,8 @@ en:
     lines:
       account: Account
       history_from: History from %{date}
-      ruling: Ruling
-      sources: Sources
       value: Value
+      warning: Review
     needs_answers:
       choose_kinds: Choose kinds
       choose_offsets: Answer for your debts
@@ -78,8 +80,11 @@ en:
     show:
       title: Zakah
     step:
-      number: Step %{number}
-      sources: Sources
+      incomplete: "Incomplete:"
+      see_step: See step %{number}
+      review_count:
+        one: 1 to review
+        other: "%{count} to review"
     treatments:
       cash_only: Cash only
       debt: Debt

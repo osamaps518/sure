@@ -3,6 +3,7 @@ require_relative "../../support/zakah_walk_test_helper"
 
 class Zakah::HawlViewTest < ActionView::TestCase
   include ZakahWalkTestHelper
+  include ZakahHelper
 
   helper ZakahHelper
 
@@ -20,7 +21,10 @@ class Zakah::HawlViewTest < ActionView::TestCase
     assert_includes html, I18n.t("zakah.hawl.explanation")
     assert_includes html, I18n.t("zakah.hawl.no_start_on")
     assert_select_in html, "[data-zakah-hawl=anniversary]", count: 0
-    assert_select_in html, "li", text: "Your wealth could not be compared with nisab on June 17, 2026."
+    assert_select_in html, "details#zakah-step-hawl[open] [data-zakah-gaps] li p",
+                     text: "Your wealth could not be compared with nisab on 17.06.2026."
+    assert_select_in html, "[data-zakah-gaps] a", count: 0
+    assert_select_in html, "a[href='#{edit_zakah_hawl_path}'][data-turbo-frame=modal]", text: I18n.t("zakah.hawl.open_form"), count: 1
     assert_select_in html, "form[action='#{zakah_hawl_path}']", count: 0
   end
 
@@ -32,7 +36,11 @@ class Zakah::HawlViewTest < ActionView::TestCase
     assert_select_in html, "[data-zakah-hawl=found] dd", text: "26.06.2025"
     assert_select_in html, "[data-zakah-hawl=anniversary]",
                      text: "With this start date, your hawl anniversary is 16.06.2026 (1 Muharram 1448 AH)."
-    assert_select_in html, "form[action='#{zakah_hawl_path}'][method=post] button", text: "Confirm this date"
+    assert_select_in html, "#zakah-step-hawl > summary", text: /1 to review/
+    assert_select_in html, "[data-zakah-gaps] li p", text: I18n.t("zakah.gaps.hawl_start_unconfirmed")
+    assert_select_in html, "[data-zakah-gaps] a", count: 0
+    assert_select_in html, "div.flex > form[action='#{zakah_hawl_path}'][method=post] button#zakah-hawl-confirm", text: "Confirm this date"
+    assert_select_in html, "div.flex > a[href='#{edit_zakah_hawl_path}'][data-turbo-frame=modal]", text: "Use a different date"
     assert_select_in html, "form[action='#{zakah_hawl_path}'] input[name='_method'][value='patch']"
     assert_select_in html, "form[action='#{zakah_hawl_path}'] input[name='zakah_setting[hawl_start_on]'][value='2025-06-26']"
     assert_select_in html, "a[href='#{edit_zakah_hawl_path}'][data-turbo-frame=modal]"
@@ -46,8 +54,8 @@ class Zakah::HawlViewTest < ActionView::TestCase
     html = render_hawl(status)
 
     assert_select_in html, "[data-zakah-hawl=since_at_least]", text: "Above nisab since at least 15.06.2026."
-    assert_select_in html, "li", text: "Your wealth could not be compared with nisab on June 14, 2026."
-    assert_select_in html, "li", text: "Silver price unavailable for this date."
+    assert_select_in html, "[data-zakah-gaps] li p", text: "Your wealth could not be compared with nisab on 14.06.2026."
+    assert_select_in html, "[data-zakah-gaps] li p", text: "Silver price unavailable for this date.", count: 0
     assert_select_in html, "[data-zakah-hawl=found], [data-zakah-hawl=anniversary]", count: 0
     assert_select_in html, "form[action='#{zakah_hawl_path}']", count: 0
   end
@@ -62,8 +70,8 @@ class Zakah::HawlViewTest < ActionView::TestCase
     assert_select_in html, "[data-zakah-hawl=start] dd", text: "26.06.2025 (1 Muharram 1447 AH)"
     assert_select_in html, "[data-zakah-hawl=anniversary]", text: "Hawl completes on 16.06.2026 (1 Muharram 1448 AH)."
     assert_select_in html, "form[action='#{zakah_hawl_path}']", count: 0
-    assert_select_in html, "a[href='#{edit_zakah_hawl_path}'][data-turbo-frame=modal]"
-    assert_not_includes html, I18n.t("zakah.estimate_incomplete")
+    assert_select_in html, "a[href='#{edit_zakah_hawl_path}'][data-turbo-frame=modal]", text: I18n.t("zakah.hawl.open_form")
+    assert_select_in html, "details[open], [data-zakah-gaps]", count: 0
   end
 
   test "says when the hawl is complete" do
@@ -104,7 +112,7 @@ class Zakah::HawlViewTest < ActionView::TestCase
     assert_select_in html, "form[action='#{zakah_hawl_path}'] button", text: "Confirm this date"
   end
 
-  test "net wealth gaps on the start date show as warnings, with each account's history start" do
+  test "warnings on the start date refer to assets and keep each account's history start in hawl" do
     account = accounts(:depository)
     history = Zakah::Hawl::HistoryCheck.new(
       gaps: [ Zakah::Gap.new(reason: :before_history, subject: account, on: Date.new(2025, 9, 1)),
@@ -116,9 +124,8 @@ class Zakah::HawlViewTest < ActionView::TestCase
     html = render_hawl(status, history: history)
 
     assert_select_in html, "[data-zakah-hawl=history] li", text: "#{account.name}: history starts on 01.09.2025"
-    assert_includes html, I18n.t("zakah.estimate_incomplete")
-    assert_includes html, "#{account.name}: its balance history starts on"
-    assert_includes html, "#{account.name}: no exchange rate for"
+    assert_select_in html, "details[open], [data-zakah-gaps]", count: 0
+    assert_select_in html, "[data-zakah-inherited-gaps=hawl] a.text-link[href='#zakah-step-assets']", text: "See step 1"
     assert_select_in html, "[data-zakah-hawl=enter_yourself]", text: I18n.t("zakah.hawl.history.enter_yourself")
   end
 
@@ -130,12 +137,19 @@ class Zakah::HawlViewTest < ActionView::TestCase
 
     assert_select_in html, "[data-zakah-hawl=history]", count: 0
     assert_select_in html, "[data-zakah-hawl=enter_yourself]", count: 0
-    assert_not_includes html, I18n.t("zakah.estimate_incomplete")
+    assert_select_in html, "details[open], [data-zakah-gaps], [data-zakah-inherited-gaps]", count: 0
   end
 
   private
     def render_hawl(hawl, history: nil)
-      render(partial: "zakah/hawl", locals: { hawl: hawl, history: history, rules: @rules })
+      breakdown = hawl.valuation_breakdown
+      nisab = hawl.valuation_nisab
+      net = Zakah::Calculator.net(breakdown, rules: @rules)
+      comparison = Zakah::Calculator.compare(net: net.net, nisab: nisab)
+      result = Zakah::Calculator.result(hawl: hawl, comparison: comparison, net: net.net, rules: @rules)
+      gap_groups = zakah_gap_groups(breakdown: breakdown, net: net, nisab: nisab, comparison: comparison, hawl: hawl,
+                                    history: history, result: result, preparing_prices: false)
+      render(partial: "zakah/hawl", locals: { hawl: hawl, history: history, gap_groups: gap_groups })
     end
 
     def confirm(date)

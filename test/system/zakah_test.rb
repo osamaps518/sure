@@ -4,7 +4,7 @@ require_relative "../support/zakah_walk_test_helper"
 class ZakahTest < ApplicationSystemTestCase
   include ZakahWalkTestHelper
 
-  STEPS = %w[assets total debts nisab hawl result].freeze
+  STEPS = %w[assets total debts nisab hawl].freeze
 
   setup do
     @user = users(:family_admin)
@@ -32,7 +32,7 @@ class ZakahTest < ApplicationSystemTestCase
 
     assert_selector "h1", text: I18n.t("zakah.show.title")
     assert_equal STEPS, rendered_steps
-    within("[data-zakah-step=result]") { assert_text I18n.t("zakah.estimate_incomplete") }
+    assert_selector "header + ol > li:last-child [data-zakah-step=result]", text: I18n.t("zakah.estimate_incomplete")
   end
 
   test "confirming a found hawl, editing the date, and seeing a reset from balance history" do
@@ -50,19 +50,20 @@ class ZakahTest < ApplicationSystemTestCase
       assert_button "Confirm this date"
     end
     within("[data-zakah-step=result]") do
-      assert_text "Estimate incomplete"
-      assert_text "Confirm your hawl start date to finish the estimate."
+      assert_text I18n.t("zakah.estimate_incomplete")
       assert_no_text "$"
     end
 
     within("[data-zakah-step=hawl]") { click_button "Confirm this date" }
-    assert_selector "[data-zakah-step=hawl] [data-zakah-hawl=start] dd", text: "26.06.2025 (1 Muharram 1447 AH)"
-    assert_equal HAWL_START_ON, @user.reload.zakah_setting.hawl_start_on
     within("[data-zakah-step=result]") do
       assert_text "$500.00"
-      assert_text "Valued on June 16, 2026"
+      assert_text "Valued on 16.06.2026"
     end
+    assert_equal HAWL_START_ON, @user.reload.zakah_setting.hawl_start_on
 
+    assert_selector "details#zakah-step-hawl:not([open])"
+    find("#zakah-step-hawl > summary").send_keys(:enter)
+    assert_selector "details#zakah-step-hawl[open] [data-zakah-hawl=start] dd", text: "26.06.2025 (1 Muharram 1447 AH)"
     within("[data-zakah-step=hawl]") { click_link I18n.t("zakah.hawl.open_form") }
     within("dialog[open]") do
       field = find("input[type=date][name='zakah_setting[hawl_start_on]']")
@@ -71,9 +72,10 @@ class ZakahTest < ApplicationSystemTestCase
       click_button "Save"
     end
     within("[data-zakah-step=result]") do
-      assert_text "Hawl completes on June 06, 2027."
+      assert_text "Hawl completes on 06.06.2027."
       assert_no_text "$"
     end
+    open_step("hawl")
     assert_selector "[data-zakah-step=hawl] [data-zakah-hawl=anniversary]",
                     text: "Hawl completes on 06.06.2027 (1 Muharram 1449 AH)."
 
@@ -81,14 +83,35 @@ class ZakahTest < ApplicationSystemTestCase
     create_balance(account: account, date: HAWL_TODAY, balance: 400)
     visit zakah_path
 
+    open_step("hawl")
     within("[data-zakah-step=hawl] [data-zakah-hawl=reset]") do
       assert_text "Your start date of 16.06.2026 no longer counts."
       assert_text "On 17.06.2026, your net wealth was $400.00, below the nisab of $595.00."
     end
     within("[data-zakah-step=result]") do
-      assert_text "Below nisab today. No zakah is due for the current hawl."
+      assert_text I18n.t("zakah.result.below_today")
       assert_no_text "$"
     end
+  end
+
+  test "a dependent step links to the owner and its accounts repair form" do
+    enable_zakah
+    account = accounts(:investment)
+    ZakahAccountSetting.create!(user: @user, account: account, included: true)
+    create_balance(account: account, date: Date.current, balance: 10_000, cash_balance: 5_000)
+    sign_in @user
+    visit zakah_path
+
+    assert_selector "#zakah-step-assets[open]"
+    find("#zakah-step-assets > summary").click
+    assert_selector "#zakah-step-assets:not([open])"
+    within("[data-zakah-inherited-gaps=total]") { click_link I18n.t("zakah.step.see_step", number: 1) }
+
+    within("#zakah-step-assets[open] [data-zakah-gaps]") do
+      assert_text I18n.t("zakah.gaps.missing_asset_kind", account: account.name)
+      click_link I18n.t("zakah.gap_actions.choose_kind")
+    end
+    within("dialog[open]") { assert_text I18n.t("zakah.accounts.edit.title") }
   end
 
   test "each feature form opens in the modal from its step" do
@@ -101,7 +124,8 @@ class ZakahTest < ApplicationSystemTestCase
       [ "debts", "zakah.debts.open_form", "zakah.debts.edit.title" ],
       [ "hawl", "zakah.hawl.open_form", "zakah.hawl.edit.title" ]
     ].each do |step, link_key, title_key|
-      within("[data-zakah-step=#{step}]") { click_link I18n.t(link_key) }
+      open_step(step)
+      within("[data-zakah-step=#{step}]") { click_link I18n.t(link_key), match: :first }
 
       within("dialog[open]") do
         assert_text I18n.t(title_key)
@@ -112,12 +136,16 @@ class ZakahTest < ApplicationSystemTestCase
   end
 
   private
+    def open_step(key)
+      find("details#zakah-step-#{key}:not([open]) > summary").click if has_selector?("details#zakah-step-#{key}:not([open])", wait: 0)
+    end
+
     def enable_zakah
       @user.update!(preferences: @user.preferences.merge("zakah_enabled" => true))
     end
 
     def rendered_steps
-      assert_selector "[data-zakah-step]", count: STEPS.size
-      all("[data-zakah-step]").map { |step| step["data-zakah-step"] }
+      assert_selector "details[data-zakah-step]", count: STEPS.size
+      all("details[data-zakah-step]").map { |step| step["data-zakah-step"] }
     end
 end
