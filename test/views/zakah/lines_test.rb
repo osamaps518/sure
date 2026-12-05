@@ -1,7 +1,7 @@
 require "test_helper"
 
 class Zakah::LinesViewTest < ActionView::TestCase
-  helper ZakahHelper
+  helper ZakahHelper, ChatsHelper
 
   setup do
     Current.stubs(:family).returns(families(:dylan_family))
@@ -38,6 +38,27 @@ class Zakah::LinesViewTest < ActionView::TestCase
     assert_select "[data-zakah-line-ruling] > span", count: 2
     assert_select "[data-zakah-line-ruling] > span[title=?]", I18n.t("zakah.gaps.no_balance_history", account: investment.name),
                   text: I18n.t("zakah.lines.warning")
+  end
+
+  test "only exempt accounts and rows marked for review have account questions" do
+    user = users(:family_admin)
+    Current.stubs(:user).returns(user)
+    user.stubs(:ai_enabled?).returns(true)
+    vehicle = accounts(:vehicle)
+    crypto = accounts(:crypto)
+    loan = accounts(:loan)
+    render_lines(line(vehicle, treatment: :exempt),
+                 line(crypto, treatment: :review, gaps: [ Zakah::Gap.new(reason: :needs_review, subject: crypto) ]),
+                 line(loan, treatment: :debt, gaps: [ Zakah::Gap.new(reason: :no_balance_history, subject: loan) ]),
+                 line(accounts(:depository), treatment: :full_balance), line(accounts(:credit_card), treatment: :debt))
+
+    assert_select "tbody tr form[action=?]", chats_path, count: 3
+    [ [ vehicle, :exempt_account ], [ crypto, :review_account ], [ loan, :review_account ] ].each do |account, key|
+      question = I18n.t("zakah.ask.#{key}", account: account.name)
+      assert_select "tbody th", text: /#{Regexp.escape(account.name)}/ do
+        assert_select "input[name='chat[content]'][value=?]", question
+      end
+    end
   end
 
   private

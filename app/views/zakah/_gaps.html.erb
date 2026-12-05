@@ -1,15 +1,19 @@
-<%# locals: (gaps:) %>
+<%# locals: (gaps:, blocking:) %>
 <% if gaps.any? %>
   <ul class="space-y-2 text-sm" data-zakah-gaps>
     <% gaps.each do |gap| %>
       <li class="flex items-start gap-2">
         <%= icon "triangle-alert", size: "sm", color: "warning", class: "mt-0.5" %>
         <div class="min-w-0 break-words">
-          <p class="text-primary"><%= zakah_gap_message(gap) %></p>
+          <% message = zakah_gap_message(gap) %>
+          <p class="text-primary"><%= message %></p>
           <% if (action = zakah_gap_action(gap)) %>
             <%= render DS::Link.new(variant: :default, **action) %>
           <% end %>
         </div>
+        <% if blocking.include?(gap) %>
+          <%= render "zakah/ask_button", question: t("zakah.ask.gap", message: message) %>
+        <% end %>
       </li>
     <% end %>
   </ul>

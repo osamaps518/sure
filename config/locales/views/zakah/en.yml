@@ -1,6 +1,13 @@
 ---
 en:
   zakah:
+    ask:
+      exempt_account: "Why isn't %{account} counted in my zakah?"
+      gap: "%{message} How does this affect my zakah estimate, and what can I do about it?"
+      label: "Ask the assistant: %{question}"
+      nisab: How is my nisab calculated, and how close am I to reaching it?
+      result: Do I owe zakah, and when is it due?
+      review_account: "Why does %{account} need review for my zakah?"
     asset_kinds:
       for_resale: Land bought to resell
       long_term_fixed: Long-term shares in a company whose assets are fixed
