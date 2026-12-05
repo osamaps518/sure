@@ -525,7 +525,7 @@ class Zakah::NetWealthTest < ActiveSupport::TestCase
 
     assert_equal usd(6_200), result.eligible_debt
     assert(result.debt_lines.all? { |line| line.treatment == :debt && line.ruling_key.nil? })
-    assert_not_includes result.gaps, Zakah::Gap::NOT_BUILT
+    assert_empty result.gaps
 
     ZakahAccountSetting.find_by!(account: accounts(:other_liability)).update!(included: false)
     assert_equal usd(6_000), @subject.on(@day).eligible_debt

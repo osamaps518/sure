@@ -46,6 +46,9 @@ class Zakah::Hawl
 
   # today is a Date in the family's time zone (Date.current in a request).
   def status(today)
+    break_rule = rules.fetch(:break_below_nisab)
+    raise ArgumentError, "unknown break_below_nisab: #{break_rule.inspect}" unless break_rule == :any_day
+
     first = Zakah::PriceHistory.recent_start(today)
     start_on = saved_start_on
     anniversary_on = saved_anniversary_on
@@ -56,21 +59,10 @@ class Zakah::Hawl
     breakdowns = net_wealth.between(first, today, earlier: earlier)
     thresholds = Zakah::Nisab.new(user).between(first, today, earlier: earlier)
 
-    if start_on.nil?
-      return unknown_status(breakdowns.fetch(today), thresholds.fetch(today))
-    end
+    discovery = discover_start(first, today, breakdowns, thresholds)
+    return unconfirmed_status(discovery, today, breakdowns, thresholds) unless start_on
 
-    gaps = []
-    start_hijri = calendar.from_date(start_on)
-    anniversary_hijri = anniversary_on && calendar.from_date(anniversary_on)
-    gaps << outside_calendar_gap(start_on, start_hijri) if anniversary_hijri.nil?
-    complete = complete?(today, anniversary_on)
-    valued_on = complete ? anniversary_on : today
-
-    Status.new(found_start_on: nil, confirmed_start_on: start_on, anniversary_on: anniversary_on,
-               complete: complete, gaps: gaps, confirmed_start_hijri: start_hijri, anniversary_hijri: anniversary_hijri,
-               start_breakdown: breakdowns.fetch(start_on),
-               valuation_breakdown: breakdowns.fetch(valued_on), valuation_nisab: thresholds.fetch(valued_on))
+    confirmed_status(start_on, anniversary_on, discovery[:found_start_on], today, breakdowns, thresholds)
   end
 
   private
@@ -81,6 +73,61 @@ class Zakah::Hawl
     def rules = net_wealth.rules.hawl.value
 
     def calendar = @calendar ||= Zakah::Calendar.for(rules.fetch(:calendar))
+
+    def comparison_on(day, breakdowns, thresholds)
+      net = Zakah::Calculator.net(breakdowns.fetch(day), rules: net_wealth.rules).net
+      Zakah::Calculator.compare(net: net, nisab: thresholds.fetch(day))
+    end
+
+    def discover_start(first, today, breakdowns, thresholds)
+      first_above = nil
+      today.downto(first) do |day|
+        comparison = comparison_on(day, breakdowns, thresholds)
+        case comparison.status
+        when :at_or_above_nisab
+          first_above = day
+        when :below_nisab
+          return { found_start_on: first_above, below_nisab_today: first_above.nil?, gaps: [] }
+        when :incomplete
+          gaps = [ Zakah::Gap.new(reason: :hawl_day_unknown, on: day), *comparison.gaps ].uniq
+          return { since_at_least_on: first_above, gaps: gaps }
+        end
+      end
+
+      { since_at_least_on: first, gaps: [ Zakah::Gap.new(reason: :hawl_history_limit, on: first) ] }
+    end
+
+    def unconfirmed_status(discovery, today, breakdowns, thresholds)
+      found = discovery[:found_start_on]
+      gaps = discovery.fetch(:gaps)
+      if found
+        start_breakdown = breakdowns.fetch(found)
+        anniversary = calendar.anniversary(found, missing_day: rules.fetch(:missing_day))
+        anniversary_hijri = calendar.from_date(anniversary) if anniversary
+        gaps << Zakah::Gap.new(reason: :hawl_start_unconfirmed, on: found)
+        gaps << outside_calendar_gap(found, calendar.from_date(found)) unless anniversary_hijri
+      end
+
+      Status.new(found_start_on: found, confirmed_start_on: nil, anniversary_on: anniversary, complete: false,
+                 anniversary_hijri: anniversary_hijri, since_at_least_on: discovery[:since_at_least_on],
+                 below_nisab_today: discovery.fetch(:below_nisab_today, false), gaps: gaps,
+                 start_breakdown: start_breakdown,
+                 valuation_breakdown: breakdowns.fetch(today), valuation_nisab: thresholds.fetch(today))
+    end
+
+    def confirmed_status(start_on, anniversary_on, found, today, breakdowns, thresholds)
+      start_hijri = calendar.from_date(start_on)
+      anniversary_hijri = calendar.from_date(anniversary_on) if anniversary_on
+      gaps = anniversary_hijri ? [] : [ outside_calendar_gap(start_on, start_hijri) ]
+      complete = complete?(today, anniversary_on)
+      valued_on = complete ? anniversary_on : today
+      found = nil if found && found > start_on
+
+      Status.new(found_start_on: found, confirmed_start_on: start_on, anniversary_on: anniversary_on,
+                 complete: complete, gaps: gaps, confirmed_start_hijri: start_hijri, anniversary_hijri: anniversary_hijri,
+                 start_breakdown: breakdowns.fetch(start_on),
+                 valuation_breakdown: breakdowns.fetch(valued_on), valuation_nisab: thresholds.fetch(valued_on))
+    end
 
     def complete?(today, anniversary_on)
       return false if anniversary_on.nil?
@@ -99,10 +146,5 @@ class Zakah::Hawl
       else
         Zakah::Gap.new(reason: :outside_calendar_range, subject: :anniversary_on)
       end
-    end
-
-    def unknown_status(breakdown, threshold)
-      Status.new(found_start_on: nil, confirmed_start_on: nil, anniversary_on: nil, complete: false,
-                 gaps: [ Zakah::Gap::NOT_BUILT ], valuation_breakdown: breakdown, valuation_nisab: threshold)
     end
 end

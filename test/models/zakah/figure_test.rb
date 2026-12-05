@@ -18,7 +18,7 @@ class Zakah::FigureTest < ActiveSupport::TestCase
   end
 
   test "nested gap arrays are flattened" do
-    a = Zakah::Gap.new(reason: :not_built)
+    a = Zakah::Gap.new(reason: :no_accounts_chosen)
     b = Zakah::Gap.new(reason: :missing_amount)
     c = Zakah::Gap.new(reason: :missing_fx_rate)
 

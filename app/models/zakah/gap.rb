@@ -5,6 +5,3 @@ Zakah::Gap = Data.define(:reason, :subject, :on) do
     super
   end
 end
-
-# Returned by every interface that isn't built yet.
-Zakah::Gap::NOT_BUILT = Zakah::Gap.new(reason: :not_built)

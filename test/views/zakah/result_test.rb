@@ -36,12 +36,12 @@ class Zakah::ResultViewTest < ActionView::TestCase
   end
 
   test "an incomplete result lists its gaps" do
-    gaps = [ Zakah::Gap::NOT_BUILT, Zakah::Gap.new(reason: :missing_amount, subject: :nisab_threshold) ]
+    gaps = [ Zakah::Gap.new(reason: :hawl_start_unconfirmed, on: Date.new(2025, 6, 26)), Zakah::Gap.new(reason: :missing_amount, subject: :nisab_threshold) ]
 
     html = render_result(status: :incomplete, due: nil, anniversary_on: nil, gaps: gaps)
 
     assert_includes html, I18n.t("zakah.estimate_incomplete")
-    assert_includes html, I18n.t("zakah.gaps.not_built")
+    assert_includes html, "Confirm your hawl start date to finish the estimate."
     assert_includes html, I18n.t("zakah.gaps.missing_amount")
     assert_rate_fatwa_linked html
   end

@@ -59,6 +59,8 @@ module Zakah::Calculator
     incomplete = ->(gaps) { Result.new(status: :incomplete, due: nil, anniversary_on: anniversary_on, gaps: gaps) }
 
     return incomplete.((hawl.gaps + comparison.gaps).uniq) if hawl.gaps.any?
+    return Result.new(status: :below_nisab, due: nil, anniversary_on: nil, gaps: []) if hawl.below_nisab_today
+
     # Pending or complete, the result is dated by the anniversary.
     if anniversary_on.nil?
       return incomplete.(([ Zakah::Gap.new(reason: :missing_anniversary) ] + comparison.gaps).uniq)

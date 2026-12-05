@@ -2,8 +2,10 @@
 en:
   zakah:
     hawl:
+      below_today: Your wealth is below nisab today. There is no current hawl start date.
       completed_on: Hawl completed on %{date}.
       completes_on: Hawl completes on %{date}.
+      confirm_found: Confirm this date
       edit:
         description: The day your wealth first reached the nisab. Zakah is due one Hijri year later.
         hint: Leave it empty to remove your date.
@@ -17,6 +19,8 @@ en:
         title: "These accounts' history starts after your start date:"
       no_start_on: No start date yet. Confirm the day your wealth first reached the nisab.
       open_form: Confirm your hawl start date
+      proposed_anniversary: With this start date, your hawl anniversary is %{date}.
+      since_at_least: Above nisab since at least %{date}.
       start_on: Your start date
       title: Hawl
       update:

@@ -13,14 +13,24 @@
                                      data: { zakah_hawl: "start" }) %>
       <% end %>
     </dl>
+  <% elsif hawl.since_at_least_on %>
+    <p class="text-sm text-secondary" data-zakah-hawl="since_at_least"><%= t("zakah.hawl.since_at_least", date: format_date(hawl.since_at_least_on)) %></p>
+  <% elsif hawl.below_nisab_today %>
+    <p class="text-sm text-secondary" data-zakah-hawl="below_today"><%= t("zakah.hawl.below_today") %></p>
   <% else %>
     <p class="text-sm text-secondary"><%= t("zakah.hawl.no_start_on") %></p>
   <% end %>
 
   <% if hawl.anniversary_on %>
     <p class="text-sm font-medium text-primary" data-zakah-hawl="anniversary">
-      <%= t(hawl.complete ? "zakah.hawl.completed_on" : "zakah.hawl.completes_on",
-            date: zakah_date(hawl.anniversary_on, hawl.anniversary_hijri)) %>
+      <% date = zakah_date(hawl.anniversary_on, hawl.anniversary_hijri) %>
+      <% if hawl.complete %>
+        <%= t("zakah.hawl.completed_on", date: date) %>
+      <% elsif hawl.confirmed_start_on %>
+        <%= t("zakah.hawl.completes_on", date: date) %>
+      <% else %>
+        <%= t("zakah.hawl.proposed_anniversary", date: date) %>
+      <% end %>
     </p>
   <% end %>
 
@@ -35,9 +45,13 @@
     </div>
   <% end %>
 
-  <%= render "zakah/gaps", gaps: hawl.gaps + (history&.gaps || []) %>
+  <%= render "zakah/gaps", gaps: (hawl.gaps + (history&.gaps || [])).uniq %>
   <% if history&.gaps&.any? %>
     <p class="text-sm text-secondary" data-zakah-hawl="enter_yourself"><%= t("zakah.hawl.history.enter_yourself") %></p>
+  <% end %>
+  <% if hawl.found_start_on && !hawl.confirmed_start_on %>
+    <%= render DS::Button.new(text: t("zakah.hawl.confirm_found"), href: zakah_hawl_path, method: :patch,
+                              params: { zakah_setting: { hawl_start_on: hawl.found_start_on.iso8601 } }) %>
   <% end %>
   <%= render DS::Link.new(text: t("zakah.hawl.open_form"), href: edit_zakah_hawl_path, variant: :secondary, frame: :modal) %>
 <% end %>

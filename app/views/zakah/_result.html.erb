@@ -7,7 +7,7 @@
       <p class="text-sm text-secondary"><%= t("zakah.result.rate_of_net", rate: number_to_percentage(rules.rate.value * 100, precision: 2, strip_insignificant_zeros: true)) %></p>
     </div>
   <% elsif result.status == :below_nisab %>
-    <p class="text-sm text-primary"><%= t("zakah.result.below_nisab") %></p>
+    <p class="text-sm text-primary"><%= t(result.anniversary_on ? "zakah.result.below_nisab" : "zakah.result.below_today") %></p>
   <% elsif result.status == :hawl_pending %>
     <p class="text-sm text-secondary"><%= t("zakah.result.hawl_pending", date: l(result.anniversary_on, format: :long)) %></p>
   <% else %>

@@ -1,7 +1,10 @@
 require "test_helper"
 require "ostruct"
+require_relative "../../support/zakah_walk_test_helper"
 
 class Zakah::CalculatorTest < ActiveSupport::TestCase
+  include ZakahWalkTestHelper
+
   setup do
     @islamweb = Zakah::Madhabs::Islamweb.new
     @gap = Zakah::Gap.new(reason: :missing_fx_rate)
@@ -224,6 +227,44 @@ class Zakah::CalculatorTest < ActiveSupport::TestCase
     assert_empty result.gaps
   end
 
+  test "only confirming a discovered date makes its anniversary amount due" do
+    user = users(:family_admin)
+    travel_to_family_day(user, HAWL_TODAY)
+    seed_anniversary_example(user)
+
+    proposed = Zakah::Hawl.new(user).status(HAWL_TODAY)
+    estimate = result_from_valuation(proposed)
+
+    assert_equal HAWL_START_ON, proposed.found_start_on
+    assert_equal HAWL_ANNIVERSARY_ON, proposed.anniversary_on
+    assert_equal usd(30_000), proposed.valuation_breakdown.zakatable_total
+    assert_equal :incomplete, estimate.status
+    assert_nil estimate.due
+    assert_equal [ Zakah::Gap.new(reason: :hawl_start_unconfirmed, on: HAWL_START_ON) ], estimate.gaps
+
+    assert user.create_zakah_setting!.confirm_hawl_start(HAWL_START_ON)
+    confirmed = Zakah::Hawl.new(user.reload).status(HAWL_TODAY)
+    result = result_from_valuation(confirmed)
+
+    assert_equal HAWL_ANNIVERSARY_ON, result.anniversary_on
+    assert_equal usd(20_000), confirmed.valuation_breakdown.zakatable_total
+    assert_equal :due, result.status
+    assert_equal usd(500), result.due
+  end
+
+  test "a valued low today without confirmation is a below-nisab result without an anniversary" do
+    user = users(:family_admin)
+    travel_to_family_day(user, HAWL_TODAY)
+    seed_checking_balances(user, HAWL_TODAY - 2 => 1000, HAWL_TODAY => 594)
+    seed_metal_quotes(HAWL_TODAY - 2, HAWL_TODAY)
+
+    result = result_from_valuation(Zakah::Hawl.new(user).status(HAWL_TODAY))
+
+    assert_equal :below_nisab, result.status
+    assert_nil result.due
+    assert_nil result.anniversary_on
+  end
+
   test "the amount due rounds to the cent" do
     result = result_for(net: BigDecimal("5949.99"), nisab: 5_000)
 
@@ -308,10 +349,17 @@ class Zakah::CalculatorTest < ActiveSupport::TestCase
 
     assert_equal :incomplete, result.status
     assert_nil result.due
-    assert_equal [ Zakah::Gap::NOT_BUILT, Zakah::NetWealth::NO_ACCOUNTS_CHOSEN ] + missing_quotes(day), result.gaps
+    assert_equal [ Zakah::Gap.new(reason: :hawl_day_unknown, on: day),
+                   Zakah::NetWealth::NO_ACCOUNTS_CHOSEN ] + missing_quotes(day), result.gaps
   end
 
   private
+    def result_from_valuation(hawl)
+      net = Zakah::Calculator.net(hawl.valuation_breakdown, rules: @islamweb).net
+      comparison = Zakah::Calculator.compare(net: net, nisab: hawl.valuation_nisab)
+      Zakah::Calculator.result(hawl: hawl, comparison: comparison, net: net, rules: @islamweb)
+    end
+
     def usd(amount) = Money.new(amount, "USD")
 
     def missing_quotes(day)
