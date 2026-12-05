@@ -233,6 +233,11 @@ class ZakahControllerTest < ActionDispatch::IntegrationTest
     assert_select "[data-zakah-step=assets]", text: /\$5,000\.00/
     assert_select "[data-zakah-step=assets] tbody tr span", text: I18n.t("zakah.lines.type_ruling"), count: 0
     assert_select "[data-zakah-step=total]", text: /\$5,000\.00/
+    assert_select "[data-zakah-step=total] [data-zakah-total-section=depository]" do
+      assert_select "h3", text: I18n.t("zakah.total.sections.depository")
+      assert_select "tbody th", text: /Checking Account/
+      assert_select "tbody td.privacy-sensitive", text: "$5,000.00"
+    end
     assert_select "[data-zakah-step=assets]", text: /#{Regexp.escape(I18n.t("zakah.assets.interest_note"))}/
   end
 

@@ -95,6 +95,23 @@ module ZakahHelper
 
   def zakah_treatment_label(treatment) = t("zakah.treatments.#{treatment || :unknown}")
 
+  # Step 2's sections: the lines zakatable_total adds up, grouped by asset
+  # ruling in the madhab's order. A subtotal is nil while a value is unknown.
+  def zakah_total_sections(breakdown, rules)
+    groups = breakdown.total_lines.group_by(&:ruling_key)
+    rules.assets.keys.filter_map do |key|
+      lines = groups[key] or next
+      values = lines.map(&:value)
+      { key: key, lines: lines, subtotal: (values.reduce(:+) if values.all?) }
+    end
+  end
+
+  # The kind the user gives an account, or the type that decides its ruling.
+  def zakah_ruling_key_label(key)
+    kinds = ZakahAccountSetting::ASSET_KINDS.values.flatten
+    kinds.include?(key.to_s) ? t("zakah.asset_kinds.#{key}") : t("zakah.total.sections.#{key}")
+  end
+
   def zakah_asset_kind_options(account)
     Zakah::Classification.kind_choices(account).map { |kind| [ t("zakah.asset_kinds.#{kind}"), kind ] }
   end
