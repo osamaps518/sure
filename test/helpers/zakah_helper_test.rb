@@ -62,6 +62,7 @@ class ZakahHelperTest < ActionView::TestCase
                         hawl: [ older ], history: [ older ], result: [ older, debt ])
 
     assert_equal [ today, debt ], groups.dig(:assets, :owned)
+    assert_equal [ today, debt ], groups.dig(:assets, :blocking)
     assert_equal [ :assets ], groups.dig(:total, :inherited)
     assert_equal [ :assets ], groups.dig(:debts, :inherited)
     assert_equal [ :assets ], groups.dig(:hawl, :inherited)
@@ -77,6 +78,7 @@ class ZakahHelperTest < ActionView::TestCase
     assert_empty groups.dig(:assets, :owned)
     assert_equal [ :debts ], groups.dig(:assets, :inherited)
     assert_equal [ offset ], groups.dig(:debts, :owned)
+    assert_empty groups.dig(:debts, :blocking)
     assert_equal :debts, zakah_first_gap_step(groups)
     assert_equal "zakah-step-debts", zakah_step_anchor(:debts)
   end

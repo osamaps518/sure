@@ -40,11 +40,15 @@ module ZakahHelper
     valuation_gaps = step_gaps.except(:hawl).values.flatten + breakdown.gaps + breakdown.amount_gaps.values.flatten
     hidden_reasons = preparing_prices ? zakah_preparing_gap_reasons(hawl.gaps) : []
     visible_gaps = (valuation_gaps + step_gaps.fetch(:hawl) + result.gaps).reject { |gap| hidden_reasons.include?(gap.reason) }
-    by_owner = visible_gaps.uniq { |gap| [ gap.reason, gap.subject ] }.group_by { |gap| zakah_gap_owner(gap) }
+    gap_key = ->(gap) { [ gap.reason, gap.subject ] }
+    by_owner = visible_gaps.uniq(&gap_key).group_by { |gap| zakah_gap_owner(gap) }
+    blocking_keys = result.gaps.to_set(&gap_key)
 
     STEP_ORDER.index_with do |step|
       owners = step_gaps.fetch(step).filter_map { |gap| zakah_gap_owner(gap) unless hidden_reasons.include?(gap.reason) }
-      { owned: by_owner.fetch(step, []), inherited: STEP_ORDER & (owners - [ step ]) }
+      owned = by_owner.fetch(step, [])
+      blocking = owned.select { |gap| blocking_keys.include?(gap_key.call(gap)) }
+      { owned: owned, blocking: blocking, inherited: STEP_ORDER & (owners - [ step ]) }
     end
   end
 
@@ -65,9 +69,7 @@ module ZakahHelper
 
   # A gap's reason as a sentence, naming its subject and date when known.
   def zakah_gap_message(gap)
-    account = gap.subject if gap.subject.is_a?(Account)
-    metal = t("zakah.metals.#{gap.subject}") if gap.reason == :missing_metal_quote
-    t("zakah.gaps.#{gap.reason}", account: account&.name, metal: metal, date: gap.on && format_date(gap.on))
+    gap.message(date: gap.on && format_date(gap.on))
   end
 
   def zakah_amount(money) = money ? format_money(money) : t("zakah.unknown_amount")
@@ -139,18 +141,6 @@ module ZakahHelper
 
   def zakah_custom_madhab_name(setting) = setting.custom_madhab_name || t("zakah.madhabs.default_custom_name")
 
-  # The picker's choices; the user's own rules appear once they have any.
-  def zakah_madhab_items(setting)
-    items = Zakah::Madhab.keys.map do |key|
-      label = key == ZakahSetting.column_defaults.fetch("madhab") ? t("zakah.madhabs.default_option", name: zakah_madhab_name(key)) : zakah_madhab_name(key)
-      { value: key, label: label }
-    end
-    if setting.custom_rules.present? || setting.madhab == Zakah::Madhab::CUSTOM
-      items << { value: Zakah::Madhab::CUSTOM, label: zakah_custom_madhab_name(setting) }
-    end
-    items
-  end
-
   # One line under a card when the rules followed differ from the default
   # madhab's on a rule (worn_jewelry, debt_method or hawl_break): what the rule
   # is, whose view it is, and its sources.
@@ -192,9 +182,7 @@ module ZakahHelper
     t("zakah.dates.both", gregorian: gregorian, hijri: zakah_hijri_date(hijri))
   end
 
-  def zakah_hijri_date(hijri)
-    t("zakah.dates.hijri", day: hijri.day, month: t("zakah.dates.hijri_months").fetch(hijri.month - 1), year: hijri.year)
-  end
+  def zakah_hijri_date(hijri) = hijri.formatted
 
   # How many families the zakah due could feed; nil unless zakah is due.
   def zakah_family_food(result)

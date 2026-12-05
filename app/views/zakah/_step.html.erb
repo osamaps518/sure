@@ -22,7 +22,7 @@
     </div>
   <% end %>
 
-  <%= render "zakah/gaps", gaps: owned %>
+  <%= render "zakah/gaps", gaps: owned, blocking: group.fetch(:blocking) %>
   <%= yield %>
 <% end %>
 
