@@ -155,6 +155,8 @@ module ZakahHelper
   # What "Start from" fills in for each madhab.
   def zakah_custom_presets = Zakah::Madhab.keys.index_with { |key| Zakah::Madhabs::Custom.choices_of(key) }
 
+  def zakah_rate(rules) = number_to_percentage(rules.rate.value * 100, precision: 2, strip_insignificant_zeros: true)
+
   # Debts are ticked in the accounts form, not the debts form.
   def zakah_select_debts_note
     link = render(DS::Link.new(text: t("zakah.debts.accounts_link"), href: edit_zakah_accounts_path, variant: :default, frame: :modal))

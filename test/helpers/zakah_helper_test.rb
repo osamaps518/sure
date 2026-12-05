@@ -149,6 +149,10 @@ class ZakahHelperTest < ActionView::TestCase
     assert_nil zakah_hawl_progress(hawl.with(anniversary_on: start), anniversary)
   end
 
+  test "the rate reads as a percentage without trailing zeros" do
+    assert_equal "2.5%", zakah_rate(Zakah::Madhabs::Maliki.new)
+  end
+
   private
     def gap_line(account, gap, treatment: :full_balance)
       Zakah::NetWealth::Line.new(account: account, gaps: [ gap ], treatment: treatment, value: nil,

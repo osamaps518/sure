@@ -40,7 +40,7 @@ class Zakah::SummaryViewTest < ActionView::TestCase
 
   test "below on an anniversary shows the valuation date and preserves a known zero" do
     @today = @anniversary
-    render_summary(status: :below_nisab, net: usd(0), confirmed_start_on: @start, anniversary_on: @anniversary, complete: true)
+    render_summary(status: :below_nisab, total: usd(0), confirmed_start_on: @start, anniversary_on: @anniversary, complete: true)
 
     assert_select "[data-zakah-headline]", text: I18n.t("zakah.summary.no_zakah_due")
     assert_select "[data-zakah-valued-on]", text: valued_on(@anniversary)
@@ -52,7 +52,7 @@ class Zakah::SummaryViewTest < ActionView::TestCase
 
   test "below today describes the reset and omits the valuation date and ring" do
     drop = Zakah::Hawl::Drop.new(start_on: @start, on: @today, net: usd(200), nisab: usd(595))
-    render_summary(status: :below_nisab, net: drop.net, below_nisab_today: true, reset: drop)
+    render_summary(status: :below_nisab, total: drop.net, below_nisab_today: true, reset: drop)
 
     assert_select "[data-zakah-headline]", text: I18n.t("zakah.summary.no_zakah_due")
     assert_select "p", text: I18n.t("zakah.summary.hawl_reset", date: I18n.l(drop.on))
@@ -94,7 +94,7 @@ class Zakah::SummaryViewTest < ActionView::TestCase
 
   test "an unknown start offers manual entry without displaying an invented date" do
     gap = Zakah::Gap.new(reason: :hawl_day_unknown, on: @today)
-    render_summary(status: :incomplete, net: nil, owned: { hawl: [ gap ] })
+    render_summary(status: :incomplete, total: nil, owned: { hawl: [ gap ] })
 
     assert_select "[data-zakah-summary-net]", text: I18n.t("zakah.unknown_amount")
     assert_select "[data-zakah-summary-nisab]", text: "$595.00"
@@ -103,7 +103,7 @@ class Zakah::SummaryViewTest < ActionView::TestCase
   end
 
   test "an incomplete valuation can still show a confirmed hawl's progress" do
-    render_summary(status: :incomplete, net: nil, threshold: nil, confirmed_start_on: @start, anniversary_on: @anniversary, complete: true)
+    render_summary(status: :incomplete, total: nil, threshold: nil, confirmed_start_on: @start, anniversary_on: @anniversary, complete: true)
 
     assert_select "[data-zakah-summary=incomplete] [role=progressbar][aria-valuenow='100']"
     assert_select "[role=img]", count: 0
@@ -130,7 +130,7 @@ class Zakah::SummaryViewTest < ActionView::TestCase
       Zakah::Gap.new(reason: :missing_asset_kind, subject: account)
     end
     owned = { hawl: [ Zakah::Gap.new(reason: :hawl_day_unknown, on: @today) ], assets: accounts_needing_kinds }
-    render_summary(status: :incomplete, net: nil, owned: owned)
+    render_summary(status: :incomplete, total: nil, owned: owned)
 
     assert_select "span", text: "Estimate incomplete", count: 1
     assert_select "a[href='#zakah-step-assets']", text: "Review 3 items", count: 1
@@ -161,16 +161,81 @@ class Zakah::SummaryViewTest < ActionView::TestCase
     assert_select "[data-zakah-family-food]", count: 0
   end
 
+  test "the explanation chains a due amount from the total, debts and surplus to the rate" do
+    render_summary(status: :due, total: usd(20_000), debt: usd(15_000), surplus: usd(10_000), due: usd(375),
+                   confirmed_start_on: @start, anniversary_on: @anniversary, complete: true)
+
+    title = I18n.t("zakah.summary_explanation.title.due")
+    assert_select "[data-zakah-summary=due] button[aria-label=?][aria-haspopup=dialog]", title
+    assert_select "[data-zakah-explanation=due]" do
+      assert_select "h2", text: title
+      assert_explanation_row :total, "$20,000.00"
+      assert_explanation_row :eligible_debt, "$15,000.00"
+      assert_explanation_row :surplus_applied, "$10,000.00"
+      assert_explanation_row :deducted, "−$5,000.00"
+      assert_explanation_row :net, "$15,000.00"
+      assert_explanation_row :nisab, "$595.00", label: "Nisab (silver)"
+      assert_select "p", text: I18n.t("zakah.summary_explanation.reached", date: I18n.l(@anniversary))
+      assert_explanation_row :due, "$15,000.00 × 2.5% = $375.00"
+    end
+  end
+
+  test "the explanation of a below-nisab result says nothing is due, with no rate" do
+    @today = @anniversary
+    render_summary(status: :below_nisab, total: usd(500), confirmed_start_on: @start, anniversary_on: @anniversary, complete: true)
+
+    assert_select "button[aria-label=?]", I18n.t("zakah.summary_explanation.title.below_nisab")
+    assert_select "[data-zakah-explanation=below_nisab]" do
+      assert_explanation_row :total, "$500.00"
+      assert_explanation_row :deducted, "−$0.00"
+      assert_explanation_row :net, "$500.00"
+      assert_explanation_row :nisab, "$595.00"
+      assert_select "p", text: I18n.t("zakah.summary_explanation.below", date: I18n.l(@anniversary))
+      assert_select "[data-zakah-explanation-row=eligible_debt], [data-zakah-explanation-row=due]", count: 0
+    end
+  end
+
+  test "below today explains today's figures" do
+    drop = Zakah::Hawl::Drop.new(start_on: @start, on: @today, net: usd(200), nisab: usd(595))
+    render_summary(status: :below_nisab, total: drop.net, below_nisab_today: true, reset: drop)
+
+    assert_select "[data-zakah-explanation=below_nisab] p", text: I18n.t("zakah.summary_explanation.below", date: I18n.l(@today))
+  end
+
+  test "pending and incomplete results have no explanation" do
+    @today = @anniversary - 1
+    render_summary(status: :hawl_pending, confirmed_start_on: @start, anniversary_on: @anniversary)
+    assert_select "[data-zakah-explanation], button[aria-haspopup=dialog]", count: 0
+
+    render_summary(status: :incomplete, total: nil, owned: { hawl: [ Zakah::Gap.new(reason: :hawl_day_unknown, on: @today) ] })
+    assert_select "[data-zakah-explanation], button[aria-haspopup=dialog]", count: 0
+  end
+
   private
-    def render_summary(status:, net: usd(10_000), threshold: usd(595), due: nil, owned: {}, preparing_prices: false, **hawl_attributes)
+    def assert_explanation_row(key, value, label: nil)
+      assert_select "[data-zakah-explanation-row=#{key}]" do
+        assert_select "dt", text: label if label
+        assert_select "dd.privacy-sensitive", text: value
+      end
+    end
+
+    def render_summary(status:, total: usd(10_000), debt: nil, surplus: usd(0), threshold: usd(595), due: nil, owned: {},
+                       preparing_prices: false, **hawl_attributes)
       hawl = Zakah::Hawl::Status.new(**{ found_start_on: nil, confirmed_start_on: nil, anniversary_on: nil,
                                        complete: false, gaps: [] }.merge(hawl_attributes))
       nisab = Zakah::Nisab::Value.new(threshold: threshold, basis: threshold && :silver, gold: nil, silver: threshold,
                                       gold_quote_on: nil, silver_quote_on: nil, gaps: [])
       result = Zakah::Calculator::Result.new(status: status, due: due, anniversary_on: hawl.anniversary_on, gaps: [])
       gap_groups = ZakahHelper::STEP_ORDER.index_with { |step| { owned: owned.fetch(step, []), inherited: [] } }
+      debt_lines = debt ? [ Zakah::NetWealth::Line.new(account: accounts(:credit_card), value: debt, ruling_key: nil, gaps: [],
+                                                       treatment: :debt, debt_offset: nil, history_starts_on: nil) ] : []
+      breakdown = Zakah::NetWealth::Breakdown.new(lines: debt_lines, zakatable_total: total, eligible_debt: debt || usd(0),
+                                                  surplus_assets: surplus, earned_interest: usd(0), interest_owed: usd(0), gaps: [])
+      rules = Zakah::Madhabs::Maliki.new
+      net_figures = Zakah::Calculator.net(breakdown, rules: rules)
 
-      render partial: "zakah/summary", locals: { result: result, rules: Zakah::Madhabs::Maliki.new, net: net,
+      render partial: "zakah/summary", locals: { result: result, rules: rules, breakdown: breakdown, net_figures: net_figures,
+                                                net: net_figures.net.amount,
                                                 nisab: nisab, hawl: hawl, today: @today, gap_groups: gap_groups,
                                                 preparing_prices: preparing_prices }
     end
