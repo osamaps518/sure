@@ -22,8 +22,9 @@ class Zakah::HawlViewTest < ActionView::TestCase
     assert_includes html, I18n.t("zakah.hawl.no_start_on")
     assert_select_in html, "[data-zakah-hawl=anniversary]", count: 0
     assert_select_in html, "details#zakah-step-hawl[open] [data-zakah-gaps] li p",
-                     text: "Your wealth could not be compared with nisab on June 17, 2026."
-    assert_select_in html, "[data-zakah-gaps] a[href='#{edit_zakah_hawl_path}'][data-turbo-frame=modal]"
+                     text: "Your wealth could not be compared with nisab on 17.06.2026."
+    assert_select_in html, "[data-zakah-gaps] a", count: 0
+    assert_select_in html, "a[href='#{edit_zakah_hawl_path}'][data-turbo-frame=modal]", text: I18n.t("zakah.hawl.open_form"), count: 1
     assert_select_in html, "form[action='#{zakah_hawl_path}']", count: 0
   end
 
@@ -35,8 +36,11 @@ class Zakah::HawlViewTest < ActionView::TestCase
     assert_select_in html, "[data-zakah-hawl=found] dd", text: "26.06.2025"
     assert_select_in html, "[data-zakah-hawl=anniversary]",
                      text: "With this start date, your hawl anniversary is 16.06.2026 (1 Muharram 1448 AH)."
-    assert_select_in html, "[data-zakah-gaps] a[href='#zakah-hawl-confirm']"
-    assert_select_in html, "form[action='#{zakah_hawl_path}'][method=post] button#zakah-hawl-confirm", text: "Confirm this date"
+    assert_select_in html, "#zakah-step-hawl > summary", text: /1 to review/
+    assert_select_in html, "[data-zakah-gaps] li p", text: I18n.t("zakah.gaps.hawl_start_unconfirmed")
+    assert_select_in html, "[data-zakah-gaps] a", count: 0
+    assert_select_in html, "div.flex > form[action='#{zakah_hawl_path}'][method=post] button#zakah-hawl-confirm", text: "Confirm this date"
+    assert_select_in html, "div.flex > a[href='#{edit_zakah_hawl_path}'][data-turbo-frame=modal]", text: "Use a different date"
     assert_select_in html, "form[action='#{zakah_hawl_path}'] input[name='_method'][value='patch']"
     assert_select_in html, "form[action='#{zakah_hawl_path}'] input[name='zakah_setting[hawl_start_on]'][value='2025-06-26']"
     assert_select_in html, "a[href='#{edit_zakah_hawl_path}'][data-turbo-frame=modal]"
@@ -50,7 +54,7 @@ class Zakah::HawlViewTest < ActionView::TestCase
     html = render_hawl(status)
 
     assert_select_in html, "[data-zakah-hawl=since_at_least]", text: "Above nisab since at least 15.06.2026."
-    assert_select_in html, "[data-zakah-gaps] li p", text: "Your wealth could not be compared with nisab on June 14, 2026."
+    assert_select_in html, "[data-zakah-gaps] li p", text: "Your wealth could not be compared with nisab on 14.06.2026."
     assert_select_in html, "[data-zakah-gaps] li p", text: "Silver price unavailable for this date.", count: 0
     assert_select_in html, "[data-zakah-hawl=found], [data-zakah-hawl=anniversary]", count: 0
     assert_select_in html, "form[action='#{zakah_hawl_path}']", count: 0
@@ -66,7 +70,7 @@ class Zakah::HawlViewTest < ActionView::TestCase
     assert_select_in html, "[data-zakah-hawl=start] dd", text: "26.06.2025 (1 Muharram 1447 AH)"
     assert_select_in html, "[data-zakah-hawl=anniversary]", text: "Hawl completes on 16.06.2026 (1 Muharram 1448 AH)."
     assert_select_in html, "form[action='#{zakah_hawl_path}']", count: 0
-    assert_select_in html, "a[href='#{edit_zakah_hawl_path}'][data-turbo-frame=modal]"
+    assert_select_in html, "a[href='#{edit_zakah_hawl_path}'][data-turbo-frame=modal]", text: I18n.t("zakah.hawl.open_form")
     assert_select_in html, "details[open], [data-zakah-gaps]", count: 0
   end
 
@@ -121,7 +125,7 @@ class Zakah::HawlViewTest < ActionView::TestCase
 
     assert_select_in html, "[data-zakah-hawl=history] li", text: "#{account.name}: history starts on 01.09.2025"
     assert_select_in html, "details[open], [data-zakah-gaps]", count: 0
-    assert_select_in html, "[data-zakah-inherited-gaps=hawl] a[href='#zakah-step-assets']", text: "See step 1"
+    assert_select_in html, "[data-zakah-inherited-gaps=hawl] a.text-link[href='#zakah-step-assets']", text: "See step 1"
     assert_select_in html, "[data-zakah-hawl=enter_yourself]", text: I18n.t("zakah.hawl.history.enter_yourself")
   end
 

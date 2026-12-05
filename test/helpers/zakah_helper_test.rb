@@ -2,12 +2,21 @@ require "test_helper"
 require "ostruct"
 
 class ZakahHelperTest < ActionView::TestCase
+  include ApplicationHelper
   include ZakahHelper
 
-  test "a gap names its account and date" do
+  test "a gap names its account and date in the family's date format" do
+    Current.stubs(:family).returns(families(:dylan_family))
+    families(:dylan_family).stubs(:date_format).returns("%d.%m.%Y")
     gap = Zakah::Gap.new(reason: :missing_fx_rate, subject: accounts(:depository), on: Date.new(2026, 1, 5))
 
-    assert_equal "Checking Account: no exchange rate for January 05, 2026.", zakah_gap_message(gap)
+    assert_equal "Checking Account: no exchange rate for 05.01.2026.", zakah_gap_message(gap)
+  end
+
+  test "hawl gaps have no action, since the hawl step shows its own form link and button" do
+    %i[hawl_start_unconfirmed missing_anniversary hawl_day_unknown hawl_history_limit].each do |reason|
+      assert_nil zakah_gap_action(Zakah::Gap.new(reason: reason, on: Date.new(2025, 6, 26))), reason
+    end
   end
 
   test "a gap about an amount reads without an account" do

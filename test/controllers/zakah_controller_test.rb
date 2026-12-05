@@ -274,7 +274,7 @@ class ZakahControllerTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_select "[data-zakah-step=hawl]" do
       assert_select "[data-zakah-hawl=since_at_least]", text: "Above nisab since at least 15.06.2026."
-      assert_select "li p", text: "Your wealth could not be compared with nisab on June 14, 2026."
+      assert_select "li p", text: "Your wealth could not be compared with nisab on 14.06.2026."
       assert_select "[data-zakah-hawl=found], [data-zakah-hawl=anniversary]", count: 0
       assert_select "form[action=?]", zakah_hawl_path, count: 0
     end
@@ -293,7 +293,7 @@ class ZakahControllerTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_select "[data-zakah-step=hawl]" do
       assert_select "[data-zakah-hawl=since_at_least]", text: "Above nisab since at least 17.06.2025."
-      assert_select "li p", text: "The history checked starts on June 17, 2025."
+      assert_select "li p", text: "The history checked starts on 17.06.2025."
       assert_select "[data-zakah-hawl=found], [data-zakah-hawl=anniversary]", count: 0
       assert_select "form[action=?]", zakah_hawl_path, count: 0
     end

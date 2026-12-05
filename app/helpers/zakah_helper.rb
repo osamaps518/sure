@@ -64,11 +64,6 @@ module ZakahHelper
       if gap.subject.is_a?(Account) && gap.subject.persisted? && !gap.subject.pending_deletion?
         { text: t("zakah.gap_actions.view_account"), href: account_path(gap.subject), frame: :_top }
       end
-    when :missing_anniversary, :hawl_day_unknown, :hawl_history_limit
-      { text: t("zakah.hawl.open_form"), href: edit_zakah_hawl_path, frame: :modal }
-    when :hawl_start_unconfirmed
-      { text: t("zakah.gap_actions.review_found_date"), href: "#zakah-hawl-confirm",
-        data: { turbo: false, action: "click->zakah-disclosures#open" } }
     end
   end
 
@@ -76,7 +71,7 @@ module ZakahHelper
   def zakah_gap_message(gap)
     account = gap.subject if gap.subject.is_a?(Account)
     metal = t("zakah.metals.#{gap.subject}") if gap.reason == :missing_metal_quote
-    t("zakah.gaps.#{gap.reason}", account: account&.name, metal: metal, date: gap.on && l(gap.on, format: :long))
+    t("zakah.gaps.#{gap.reason}", account: account&.name, metal: metal, date: gap.on && format_date(gap.on))
   end
 
   def zakah_amount(money) = money ? format_money(money) : t("zakah.unknown_amount")
