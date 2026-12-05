@@ -10,7 +10,4 @@ class Zakah::Madhabs::Hanafi < Zakah::Madhabs::Base
   # Nisab is needed only at the start and the end of the hawl. A dip below it
   # in between doesn't break the hawl; losing all the wealth does.
   def hawl_break = ruling(:at_ends, islamic_portal_hawl, islamonline_hawl)
-
-  # Zakat al-Fitr may be paid as its cash value.
-  def fitr_payment = ruling(:cash_allowed, "ar/71201")
 end

@@ -28,9 +28,6 @@ en:
             full: Deducted in full
             none: Not deducted
             surplus_first: Deducted after surplus assets
-          fitr_payment:
-            cash_allowed: Food or its cash value
-            food_only: Food only
           hawl_break:
             any_day: The hawl breaks
             at_ends: The hawl continues unless all the wealth is gone
@@ -39,7 +36,6 @@ en:
             exempt: Not counted
         rules:
           debt_method: Debts you owe
-          fitr_payment: Paying Zakat al-Fitr
           hawl_break: Wealth drops below nisab during the hawl
           worn_jewelry: Jewelry that is worn
         start_from: Start from
@@ -79,21 +75,6 @@ en:
       family_count:
         one: "%{number} family"
         other: "%{number} families"
-    fitr:
-      before_eid: Before the Eid prayer, %{date}
-      calculate: Calculate
-      cash_value: Cash value
-      default_price: A$20 per person,
-      default_price_source: Islamic Relief Australia
-      due: Due
-      food: Food
-      kg: "%{kg} kg"
-      people: People you pay for
-      price_per_kg: Food price per kg (%{currency})
-      price_placeholder: Optional
-      title: Zakat al-Fitr
-      who: Pay for yourself and those you support.
-      your_price: "%{price} per kg, your price."
     gap_actions:
       choose_kind: Choose a kind
       view_account: View account
@@ -147,9 +128,6 @@ en:
       debt_method:
         full: debts you owe are deducted in full.
         none: debts you owe are not deducted.
-      fitr_payment:
-        cash_allowed: you may pay the cash value instead of the food.
-        food_only: give the food itself, not its cash value.
       hawl_break:
         at_ends: nisab is needed only at the start and end of the hawl. A dip in between doesn't break it; losing all your wealth does.
       line: "%{who}: %{rule}"
