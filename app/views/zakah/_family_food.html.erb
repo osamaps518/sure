@@ -1,0 +1,18 @@
+<%# locals: (result:) %>
+<% if (food = zakah_family_food(result)) %>
+  <div class="space-y-1 pt-2">
+    <p class="text-sm text-primary">
+      <% if food.families.positive? %>
+        <%= t("zakah.family_food.families_html",
+              families: tag.span(t("zakah.family_food.family_count", count: food.families, number: number_with_delimiter(food.families)), class: "font-semibold privacy-sensitive")) %>
+      <% else %>
+        <%= t("zakah.family_food.days_html",
+              days: tag.span(t("zakah.family_food.day_count", count: food.days, number: number_with_delimiter(food.days)), class: "font-semibold privacy-sensitive")) %>
+      <% end %>
+    </p>
+    <p class="text-xs text-secondary">
+      <%= t("zakah.family_food.estimate") %>
+      <%= render DS::Link.new(text: t("zakah.family_food.source"), href: Zakah::FamilyFood::SOURCE.url, variant: :default, target: "_blank") %>
+    </p>
+  </div>
+<% end %>

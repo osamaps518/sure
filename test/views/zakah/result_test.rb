@@ -46,6 +46,22 @@ class Zakah::ResultViewTest < ActionView::TestCase
     assert_rate_fatwa_linked html
   end
 
+  test "a due result says how many families it could feed, with its source" do
+    html = render_result(status: :due, due: Money.new(1_000, "AUD"), anniversary_on: @anniversary, gaps: [])
+
+    assert_includes html, "10 families"
+    assert_includes html, ERB::Util.html_escape(I18n.t("zakah.family_food.estimate"))
+    assert_includes html, %(href="#{Zakah::FamilyFood::SOURCE.url}")
+  end
+
+  test "the families message is hidden unless zakah is due" do
+    [ :below_nisab, :hawl_pending, :incomplete ].each do |status|
+      html = render_result(status: status, due: nil, anniversary_on: @anniversary, gaps: [])
+
+      assert_not_includes html, ERB::Util.html_escape(I18n.t("zakah.family_food.estimate")), status
+    end
+  end
+
   private
     def render_result(**attributes)
       render partial: "zakah/result",

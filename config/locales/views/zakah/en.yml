@@ -28,6 +28,17 @@ en:
       - Dhu al-Qadah
       - Dhu al-Hijjah
     estimate_incomplete: Estimate incomplete
+    family_food:
+      day_count:
+        one: "%{number} day"
+        other: "%{number} days"
+      days_html: Your zakah could feed a family for %{days}.
+      estimate: "Estimate: Islamic Relief Australia's A$99 food pack feeds a family of up to five for a month."
+      families_html: Your zakah could feed %{families} for a month.
+      family_count:
+        one: "%{number} family"
+        other: "%{number} families"
+      source: Source
     gaps:
       before_history: "%{account}: its balance history starts on %{date}, and not from a recorded zero, so the days before are unknown."
       hawl_day_unknown: Your wealth could not be compared with nisab on %{date}.

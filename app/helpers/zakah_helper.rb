@@ -43,6 +43,11 @@ module ZakahHelper
     t("zakah.dates.hijri", day: hijri.day, month: t("zakah.dates.hijri_months").fetch(hijri.month - 1), year: hijri.year)
   end
 
+  # How many families the zakah due could feed; nil unless zakah is due.
+  def zakah_family_food(result)
+    Zakah::FamilyFood.for(result.due, on: result.anniversary_on) if result.status == :due
+  end
+
   # While price history downloads, one "preparing" notice stands in for the
   # missing-price gaps it will fill.
   def zakah_gaps_to_show(gaps, preparing_prices:)
