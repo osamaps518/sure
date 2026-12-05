@@ -58,6 +58,12 @@ class Zakah::Madhabs::Base
                  [ source("en/49483") ], hawl_break.sources, "ar/364963", "ar/140040", "ar/140241", "ar/288091")
   end
 
+  # Zakat al-Fitr: whether its cash value may be paid instead of the food.
+  # Hanafi says yes; the other schools give the food itself.
+  def fitr_payment
+    raise NotImplementedError
+  end
+
   # The three rules the madhabs in the app differ on. Each school gives all
   # three, citing only that rule's sources.
   def worn_jewelry
@@ -107,4 +113,6 @@ class Zakah::Madhabs::Base
 
     # A valued day below nisab after the start and through its first anniversary resets the hawl.
     def majority_hawl_break = ruling(:any_day, "en/151353", islamonline_hawl)
+
+    def majority_fitr_payment = ruling(:food_only, "ar/71201", "ar/40882")
 end

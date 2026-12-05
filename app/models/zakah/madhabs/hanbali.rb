@@ -6,4 +6,6 @@ class Zakah::Madhabs::Hanbali < Zakah::Madhabs::Base
   def debt_method = ruling(:full, dar_al_ifta_debts)
 
   def hawl_break = majority_hawl_break
+
+  def fitr_payment = majority_fitr_payment
 end

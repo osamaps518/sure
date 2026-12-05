@@ -34,11 +34,18 @@ class Zakah::Madhabs::FourMadhabsTest < ActiveSupport::TestCase
     end
   end
 
+  test "only Hanafi allows paying Zakat al-Fitr in cash" do
+    expected = { "hanafi" => :cash_allowed, "maliki" => :food_only, "shafii" => :food_only, "hanbali" => :food_only }
+
+    expected.each { |key, payment| assert_equal payment, Zakah::Madhab.for(key).fitr_payment.value, key }
+    assert_equal :food_only, Zakah::Madhabs::Custom.new("worn_jewelry" => "counted").fitr_payment.value
+  end
+
   test "every ruling cites at least one source with a URL" do
     RULES.each_key do |key|
       profile = Zakah::Madhab.for(key)
       rulings = [ profile.rate, profile.nisab, profile.combine_for_nisab, profile.earned_interest, profile.debts,
-                  profile.hawl, profile.worn_jewelry, profile.debt_method, profile.hawl_break, *profile.assets.values ]
+                  profile.hawl, profile.worn_jewelry, profile.debt_method, profile.hawl_break, profile.fitr_payment, *profile.assets.values ]
 
       rulings.each do |ruling|
         assert ruling.sources.any?, "#{key}: #{ruling.value.inspect} has no source"

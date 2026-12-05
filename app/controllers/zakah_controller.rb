@@ -18,6 +18,8 @@ class ZakahController < ApplicationController
     @net = Zakah::Calculator.net(@breakdown, rules: @rules)
     @comparison = Zakah::Calculator.compare(net: @net.net, nisab: @nisab)
     @result = Zakah::Calculator.result(hawl: @hawl, comparison: @comparison, net: @net.net, rules: @rules)
+    @fitr = Zakah::Fitr.for(people: params[:fitr_people], price_per_kg: params[:fitr_price_per_kg],
+                            currency: Current.family.primary_currency_code, rules: @rules, today: @today)
   end
 
   private

@@ -146,3 +146,13 @@ The page shows a step-by-step report of how the zakah was worked out:
 6. The zakah due.
 
 Each step links the fatwa behind it. Earned interest is shown as a separate amount to be given away, never as zakah ([en/89755](https://www.islamweb.net/en/fatwa/89755/)).
+
+### Zakat al-Fitr
+
+A small card under the five steps. It is per person, not based on wealth, so nothing is saved.
+
+- One sa' of staple food per person, about 3 kg ([ar/274612](https://www.islamweb.net/ar/fatwa/274612/)). Other estimates give 2.04 to 2.5 kg ([ar/40882](https://www.islamweb.net/ar/fatwa/40882/), [en/81656](https://www.islamweb.net/en/fatwa/81656/)); the app uses 3 kg to be safe.
+- Paying the cash value: Hanafi only. Maliki, Shafi'i and Hanbali give the food itself ([ar/71201](https://www.islamweb.net/ar/fatwa/71201/)).
+- Cash figure: A$20 per person from [Islamic Relief Australia, 2026](https://islamicrelief.org.au/zakat-al-fitr-in-australia-what-it-is-how-much-to-pay-and-when-to-give/), the same as the Australian Fatwa Council's figure for 1447H. The user can enter their own food price per kg instead.
+- Paid for yourself and those you support ([en/84612](https://www.islamweb.net/en/fatwa/84612/)).
+- Due before the Eid prayer ([ar/26574](https://www.islamweb.net/ar/fatwa/26574/)); the date is 1 Shawwal in the Umm al-Qura calendar.

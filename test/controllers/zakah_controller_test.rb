@@ -68,7 +68,21 @@ class ZakahControllerTest < ActionDispatch::IntegrationTest
     [ edit_zakah_accounts_path, edit_zakah_debts_path, edit_zakah_hawl_path ].each do |path|
       assert_select "a[href=?][data-turbo-frame=modal]", path
     end
-    assert_select "a[href*='islamweb.net'][href*='/fatwa/']", count: 0
+    fatwa_links = "a[href*='islamweb.net'][href*='/fatwa/']"
+    assert_equal css_select("[data-zakah-fitr=true] #{fatwa_links}").size, css_select(fatwa_links).size
+  end
+
+  test "Zakat al-Fitr totals the food for the people given, without saving them" do
+    set_preferences("preview_features_enabled" => true, "zakah_enabled" => true)
+    Zakah::PriceHistory.any_instance.stubs(:import_if_missing).returns(Zakah::PriceHistory::Status.new)
+
+    get zakah_path(fitr_people: 4, fitr_price_per_kg: "2")
+
+    assert_response :success
+    assert_select "details[data-zakah-fitr=true][open]"
+    assert_select "[data-zakah-fitr=food] dd", text: "12 kg"
+    assert_select "[data-zakah-fitr=cash] dd", text: /24.00/
+    assert_select "input[name=fitr_people][value='4']"
   end
 
   test "the madhab picker offers the four schools, with Maliki as the default" do
@@ -81,7 +95,7 @@ class ZakahControllerTest < ActionDispatch::IntegrationTest
     options = css_select("[data-zakah-madhab-picker] [role=option]")
     assert_equal %w[hanafi maliki shafii hanbali], options.map { |option| option["data-value"] }
     assert_equal [ "Maliki (default)" ], options.select { |option| option["aria-selected"] == "true" }.map { |option| option.text.strip }
-    assert_select "[data-zakah-rule-note]", count: 0
+    assert_select "[data-zakah-step] [data-zakah-rule-note]", count: 0
   end
 
   test "step 4 lists each metal's price per gram and its quote date, or that it is missing" do
