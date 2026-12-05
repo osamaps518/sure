@@ -15,7 +15,7 @@ class Zakah::SummaryViewTest < ActionView::TestCase
     assert_select "[data-zakah-summary=due] [data-zakah-headline] .privacy-sensitive", text: "$250.00"
     assert_select "[data-zakah-headline] + [data-zakah-rate]", text: I18n.t("zakah.result.rate_of_net", rate: "2.5%")
     assert_select "[data-zakah-valued-on]", text: I18n.t("zakah.summary.completed_and_valued_on", date: I18n.l(@anniversary)), count: 1
-    assert_select "[data-zakah-valued-on] + p", text: I18n.t("zakah.summary.first_year_only"), count: 1
+    assert_select "p", text: I18n.t("zakah.summary.first_year_only"), count: 0
     assert_select "p", text: valued_on(@anniversary), count: 0
     assert_select "p", text: I18n.t("zakah.hawl.completed_on", date: I18n.l(@anniversary)), count: 0
     assert_select "[data-zakah-summary-net].privacy-sensitive", text: "$10,000.00"
@@ -106,8 +106,15 @@ class Zakah::SummaryViewTest < ActionView::TestCase
     render_summary(status: :incomplete, net: nil, threshold: nil, confirmed_start_on: @start, anniversary_on: @anniversary, complete: true)
 
     assert_select "[data-zakah-summary=incomplete] [role=progressbar][aria-valuenow='100']"
-    assert_select "[data-zakah-valued-on] + p", text: I18n.t("zakah.summary.first_year_only"), count: 1
     assert_select "[role=img]", count: 0
+  end
+
+  test "a result whose next anniversary has passed says it covers only the first year" do
+    @today = Date.new(2027, 6, 6)
+    render_summary(status: :due, due: usd(250), confirmed_start_on: @start, anniversary_on: @anniversary, complete: true,
+                   next_anniversary_reached: true)
+
+    assert_select "[data-zakah-valued-on] + p", text: I18n.t("zakah.summary.first_year_only"), count: 1
   end
 
   test "preparing quotes alone show the preparing pill without a count or review link" do

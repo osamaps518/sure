@@ -162,6 +162,15 @@ class Zakah::HawlTest < ActiveSupport::TestCase
     assert @hawl.status(Date.new(2026, 6, 17)).complete
   end
 
+  test "the next anniversary is reached one Hijri year after the first" do
+    confirm Date.new(2025, 6, 26)
+
+    assert_not @hawl.status(Date.new(2026, 6, 15)).next_anniversary_reached
+    assert_not @hawl.status(Date.new(2026, 6, 16)).next_anniversary_reached
+    assert_not @hawl.status(Date.new(2027, 6, 5)).next_anniversary_reached
+    assert @hawl.status(Date.new(2027, 6, 6)).next_anniversary_reached # 1 Muharram 1449
+  end
+
   test "the first valued low resets the saved date and proposes the proven restart" do
     start = HAWL_START_ON
     today = start + 5
@@ -289,6 +298,7 @@ class Zakah::HawlTest < ActiveSupport::TestCase
     assert_nil status.reset
     assert_nil status.found_start_on
     assert status.complete
+    assert status.next_anniversary_reached
     assert_empty status.gaps
     assert_500_due status
   end

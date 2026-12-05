@@ -1,11 +1,14 @@
 # The lunar year the wealth has to stay above nisab for.
 class Zakah::Hawl
   # *_on are Dates and *_hijri their Zakah::HijriDate, nil when unknown.
+  # next_anniversary_reached: a later hawl year has also completed, which the
+  # valuation on anniversary_on doesn't cover.
   Status = Data.define(:found_start_on, :confirmed_start_on, :anniversary_on, :complete, :gaps,
                        :confirmed_start_hijri, :anniversary_hijri, :since_at_least_on, :below_nisab_today,
-                       :reset, :start_breakdown, :valuation_breakdown, :valuation_nisab) do
+                       :next_anniversary_reached, :reset, :start_breakdown, :valuation_breakdown, :valuation_nisab) do
     def initialize(confirmed_start_hijri: nil, anniversary_hijri: nil, since_at_least_on: nil, below_nisab_today: false,
-                   reset: nil, start_breakdown: nil, valuation_breakdown: nil, valuation_nisab: nil, **)
+                   next_anniversary_reached: false, reset: nil, start_breakdown: nil, valuation_breakdown: nil,
+                   valuation_nisab: nil, **)
       super
     end
   end
@@ -138,10 +141,12 @@ class Zakah::Hawl
       gaps = anniversary_hijri ? [] : [ outside_calendar_gap(start_on, start_hijri) ]
       complete = complete?(today, anniversary_on)
       valued_on = complete ? anniversary_on : today
+      next_anniversary = calendar.anniversary(anniversary_on, missing_day: rules.fetch(:missing_day)) if complete
       found = nil if found && found > start_on
 
       Status.new(found_start_on: found, confirmed_start_on: start_on, anniversary_on: anniversary_on,
                  complete: complete, gaps: gaps, confirmed_start_hijri: start_hijri, anniversary_hijri: anniversary_hijri,
+                 next_anniversary_reached: next_anniversary.present? && today >= next_anniversary,
                  start_breakdown: breakdowns.fetch(start_on),
                  valuation_breakdown: breakdowns.fetch(valued_on), valuation_nisab: thresholds.fetch(valued_on))
     end

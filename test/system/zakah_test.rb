@@ -60,7 +60,7 @@ class ZakahTest < ApplicationSystemTestCase
     within("[data-zakah-summary=due]") do
       assert_selector "[data-zakah-headline]", text: "$500.00"
       assert_text "Hawl completed and valued on 16.06.2026 (1 Muharram 1448 AH)."
-      assert_text I18n.t("zakah.summary.first_year_only")
+      assert_no_text I18n.t("zakah.summary.first_year_only")
     end
     assert_equal HAWL_START_ON, @user.reload.zakah_setting.hawl_start_on
 
