@@ -189,22 +189,6 @@ module ZakahHelper
     Zakah::FamilyFood.for(result.due, on: result.anniversary_on) if result.status == :due
   end
 
-  # The cash value where the madhab allows paying it, else the food.
-  def zakah_fitr_figure(fitr)
-    cash = fitr.cash_value if fitr.cash_allowed?
-    cash ? format_money(cash) : t("zakah.fitr.kg", kg: fitr.total_kg)
-  end
-
-  # Whose view the payment rule is. Custom rules name the user's choice, or
-  # the default madhab when they made none.
-  def zakah_fitr_note(fitr)
-    rules = fitr.rules
-    holders = rules.holders(:fitr_payment) if rules.custom?
-    view = (holders || [ rules.custom? ? ZakahSetting.column_defaults.fetch("madhab") : rules.key ]).map { |key| zakah_madhab_name(key) }.to_sentence
-    who = t(holders ? "zakah.rule_notes.your_choice" : "zakah.rule_notes.madhab_view", view: view)
-    render "zakah/rule_note", who: who, rule: t("zakah.rule_notes.fitr_payment.#{fitr.payment.value}"), sources: fitr.payment.sources
-  end
-
   private
     def zakah_gap_owner(gap)
       return AMOUNT_OWNERS.fetch(gap.subject, :hawl) if gap.reason == :missing_amount

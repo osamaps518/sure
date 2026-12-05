@@ -22,7 +22,6 @@ The madhabs differ on a few rules, so pick yours first. Sure uses the **Maliki**
    - **Jewelry that is worn**: counted or not counted.
    - **Debts you owe**: deducted in full, deducted after surplus assets, or not deducted.
    - **Wealth drops below nisab during the hawl**: whether the hawl breaks.
-   - **Paying Zakat al-Fitr**: food only, or food or its cash value.
 3. Leave the rules as they are to follow that madhab, or change one if you have a real need to. Give your rules a **Name** and click **Save**.
 
 Each step on the page then shows which view it applied, with its sources.
@@ -98,7 +97,3 @@ In this example, Sure couldn't download gold and silver prices:
 **What to do:** wait until the time shown and reload the page. Sure retries the download, and the estimate completes once the prices arrive. If the hawl start is still unconfirmed, confirm it as in [step 6](#6-confirm-your-hawl-start).
 
 Missing **balance history** works the same way. A warning such as "Savings has no balance history yet" or "Savings: its balance history starts on …" appears in the step it affects, with a **View account** link. Open the account and add its balance for the missing dates. If you know your wealth was above the nisab on your start date, you can also confirm the date from your own records.
-
-## 8. Zakat al-Fitr
-
-Below the steps, **Zakat al-Fitr** estimates the fitrah for the people you pay for. Enter how many people and, if your madhab allows paying cash, your local food price per kg (optional). Click **Calculate**. It shows the food to give, its cash value where cash is allowed, and when it is due: before the Eid prayer.
