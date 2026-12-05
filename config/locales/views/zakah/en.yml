@@ -99,11 +99,8 @@ en:
       value: Value
       warning: Review
     madhabs:
-      choose: Choose my mathab
       default_custom_name: My rules
-      default_option: "%{name} (default)"
-      edit_custom: Edit my rules
-      label: Madhab
+      edit_custom: Choose my madhab
       names:
         hanafi: Hanafi
         hanbali: Hanbali
