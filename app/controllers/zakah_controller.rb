@@ -2,15 +2,15 @@ class ZakahController < ApplicationController
   include ZakahFeatureGuardable
 
   def show
-    today = Date.current
+    @today = Date.current
     @rules = zakah_setting.rules
     net_wealth = Zakah::NetWealth.new(Current.user, rules: @rules)
     hawl = Zakah::Hawl.new(Current.user, net_wealth: net_wealth)
-    @preparing_prices = Zakah::PriceHistory.new(net_wealth, today: today,
-                                               valued_on: [ hawl.saved_anniversary_on || today, today ].min,
-                                               hawl_start_on: hawl.saved_start_on || Zakah::PriceHistory.recent_start(today))
-                                           .import_if_missing
-    @hawl = hawl.status(today)
+    @prices = Zakah::PriceHistory.new(net_wealth, today: @today,
+                                      valued_on: [ hawl.saved_anniversary_on || @today, @today ].min,
+                                      hawl_start_on: hawl.saved_start_on || Zakah::PriceHistory.recent_start(@today))
+                                 .import_if_missing
+    @hawl = hawl.status(@today)
     @breakdown = @hawl.valuation_breakdown
     @nisab = @hawl.valuation_nisab
     @hawl_history = hawl_history(@hawl)

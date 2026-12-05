@@ -7,7 +7,7 @@ en:
       mutual_fund: Mutual fund
       not_for_resale: My home, or land not bought to resell
       other: Something else
-      savings_gold: Gold kept as savings
+      savings_gold: Gold kept as savings (can't be valued yet)
       trading: Shares held for trading
       unknown: Mixed, or not sure
       worn_jewelry: Jewelry that is worn
@@ -27,18 +27,20 @@ en:
       - Shawwal
       - Dhu al-Qadah
       - Dhu al-Hijjah
-    estimate_incomplete: Estimate incomplete
     family_food:
       day_count:
         one: "%{number} day"
         other: "%{number} days"
       days_html: Your zakah could feed a family for %{days}.
-      estimate: "Estimate: Islamic Relief Australia's A$99 food pack feeds a family of up to five for a month."
+      estimate_html: "Estimate based on %{source}'s A$99 food pack, which feeds a family of up to five for a month."
       families_html: Your zakah could feed %{families} for a month.
       family_count:
         one: "%{number} family"
         other: "%{number} families"
-      source: Source
+      source: Islamic Relief Australia
+    gap_actions:
+      choose_kind: Choose a kind
+      view_account: View account
     gaps:
       before_history: "%{account}: its balance history starts on %{date}, and not from a recorded zero, so the days before are unknown."
       hawl_day_unknown: Your wealth could not be compared with nisab on %{date}.
@@ -50,8 +52,8 @@ en:
       missing_debt_offset: "%{account}: say whether it meets a personal need or is surplus."
       missing_fx_rate: "%{account}: no exchange rate for %{date}."
       missing_metal_quote: "%{metal} price unavailable for this date."
-      needs_gold_weight: "%{account} counts by its pure gold weight, which can't be entered yet."
-      needs_review: "%{account} has no settled ruling and needs review."
+      needs_gold_weight: "%{account} is valued by its pure gold weight. You can't enter that weight yet, so the estimate stays incomplete while this account is ticked."
+      needs_review: "%{account} has no settled ruling in this madhab yet. The estimate stays incomplete while this account is ticked."
       negative_cash: "%{account}: on %{date} its holdings are worth more than the account, so its cash is unknown."
       no_accounts_chosen: You haven't chosen your accounts yet.
       no_balance_history: "%{account} has no balance history yet."
@@ -61,36 +63,52 @@ en:
     lines:
       account: Account
       history_from: History from %{date}
-      ruling: Ruling
-      sources: Sources
+      pension_hint: If this is a pension, set its type in the account settings.
+      type_ruling: Decided by the account type.
       value: Value
-    needs_answers:
-      choose_kinds: Choose kinds
-      choose_offsets: Answer for your debts
-      kinds:
-        one: 1 account needs a kind
-        other: "%{count} accounts need a kind"
-      offsets:
-        one: 1 asset needs a personal need or surplus answer
-        other: "%{count} assets need a personal need or surplus answer"
-      title: Some answers are missing
+      warning: Review
     not_enabled: Turn on Zakah in Settings → Preferences to see this page.
     preference:
       description: Show a Zakah page in the sidebar, under Portfolio.
       title: Zakah
     result:
-      below_nisab: Below nisab — no zakah is due.
+      below_nisab: Below nisab on the hawl anniversary of %{date}.
       below_today: Below nisab today. No zakah is due for the current hawl.
-      hawl_pending: Hawl completes on %{date}.
       rate_of_net: "%{rate} of the net zakatable wealth held that day."
-      title: Zakah due
       valued_on: Valued on %{date}
     save: Save
     show:
       title: Zakah
+    summary:
+      completed_and_valued_on: Hawl completed and valued on %{date}.
+      first_year_only: This estimate covers only the first lunar year from your confirmed start date.
+      hawl_complete: Hawl complete
+      hawl_found: Found hawl start %{date}.
+      hawl_progress: "%{elapsed} of %{days} days elapsed"
+      hawl_reset: Your hawl reset on %{date} when your wealth fell below nisab.
+      net_wealth: Net zakatable wealth
+      nisab: Nisab
+      nisab_basis: "(%{metal})"
+      no_zakah_due: No zakah due
+      review_hawl_date: Review the date to confirm
+      review_items:
+        one: Review 1 item
+        other: Review %{count} items
+      status:
+        below_nisab: Below nisab
+        due: Zakah due
+        hawl_pending: Hawl pending
+        incomplete: Estimate incomplete
+      title: Zakah estimate
+      unknown: "—"
+      wealth_at_nisab: Net zakatable wealth reaches nisab
+      wealth_below_nisab: Net zakatable wealth is below nisab
     step:
-      number: Step %{number}
-      sources: Sources
+      incomplete: "Incomplete:"
+      see_step: See step %{number}
+      review_count:
+        one: 1 to review
+        other: "%{count} to review"
     treatments:
       cash_only: Cash only
       debt: Debt

@@ -1,17 +1,38 @@
-<%# locals: (key:, number:, title:, sources: []) %>
-<% body = yield %>
-<%= render DS::Card.new(class: "gap-3", data: { zakah_step: key }, aria: { labelledby: "zakah-step-#{key}-title" }) do %>
-  <header>
-    <p class="text-xs font-medium uppercase text-secondary"><%= t("zakah.step.number", number: number) %></p>
-    <h2 id="zakah-step-<%= key %>-title" class="text-lg font-medium text-primary"><%= title %></h2>
-  </header>
-
-  <%= body %>
-
-  <% if sources.any? %>
-    <footer class="flex flex-wrap items-baseline gap-x-3 gap-y-1 text-xs">
-      <span class="text-secondary"><%= t("zakah.step.sources") %></span>
-      <%= render "zakah/sources", sources: sources %>
-    </footer>
+<%# locals: (key:, title:, figure:, gap_groups:, private_figure: false) %>
+<% group = gap_groups.fetch(key) %>
+<% owned = group.fetch(:owned) %>
+<% inherited = group.fetch(:inherited) %>
+<% anchor = zakah_step_anchor(key) %>
+<%= render DS::Disclosure.new(variant: :card, id: anchor, data: { zakah_step: key },
+                             open: owned.any?,
+                             summary_class: "min-h-11 list-none cursor-pointer focus-ring rounded-xl",
+                             body_class: "mt-3 space-y-4 border-t border-subdued pt-4") do |disclosure| %>
+  <% disclosure.with_summary_content do %>
+    <div class="flex min-h-11 items-center justify-between gap-3">
+      <h2 class="text-base font-medium text-primary"><%= title %></h2>
+      <div class="flex min-w-0 items-center gap-2">
+        <div class="flex min-w-0 flex-wrap items-center justify-end gap-x-2 gap-y-1 text-right">
+          <span class="<%= class_names("break-words text-sm tabular-nums text-secondary", "privacy-sensitive": private_figure) %>"><%= figure %></span>
+          <% if owned.any? %>
+            <%= render DS::Pill.new(label: t("zakah.step.review_count", count: owned.size), tone: :warning, marker: false) %>
+          <% end %>
+        </div>
+        <%= disclosure_chevron %>
+      </div>
+    </div>
   <% end %>
+
+  <%= render "zakah/gaps", gaps: owned %>
+  <%= yield %>
+<% end %>
+
+<% if owned.empty? && inherited.any? %>
+  <p class="mt-2 flex flex-wrap gap-x-2 gap-y-1 px-4 text-sm text-secondary" data-zakah-inherited-gaps="<%= key %>">
+    <span><%= t("zakah.step.incomplete") %></span>
+    <% inherited.each do |owner| %>
+      <%= render DS::Link.new(text: t("zakah.step.see_step", number: zakah_step_number(owner)),
+                             href: "##{zakah_step_anchor(owner)}", variant: :default,
+                             data: { turbo: false, action: "click->zakah-disclosures#open" }) %>
+    <% end %>
+  </p>
 <% end %>

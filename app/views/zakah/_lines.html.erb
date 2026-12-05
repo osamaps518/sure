@@ -1,21 +1,23 @@
-<%# locals: (lines:, rules:, label:) %>
+<%# locals: (lines:, label:) %>
+<%# The ruling sits under the account name, not in a column of its own, so the table fits a phone. %>
 <%= render DS::Table.new(rows: lines, inset: true, label: label) do |table| %>
   <% table.with_column(t("zakah.lines.account"), row_header: true) do |line| %>
-    <span class="block text-sm text-primary"><%= line.account.name %></span>
+    <span class="block text-sm text-primary break-words"><%= line.account.name %></span>
     <% if line.history_starts_on %>
-      <span class="block text-xs text-secondary"><%= t("zakah.lines.history_from", date: l(line.history_starts_on, format: :long)) %></span>
+      <span class="block text-xs text-secondary"><%= t("zakah.lines.history_from", date: format_date(line.history_starts_on)) %></span>
     <% end %>
-  <% end %>
-  <% table.with_column(t("zakah.lines.ruling")) do |line| %>
-    <span class="block text-sm text-primary"><%= zakah_treatment_label(line.treatment) %></span>
-    <% line.gaps.each do |gap| %>
-      <span class="block text-xs text-warning"><%= zakah_gap_message(gap) %></span>
-    <% end %>
+    <% gap_messages = line.gaps.map { |gap| zakah_gap_message(gap) }.join(" ").presence %>
+    <% needs_review = line.treatment == :review %>
+    <div class="mt-1 flex flex-wrap items-center gap-1" data-zakah-line-ruling>
+      <%= render DS::Pill.new(label: zakah_treatment_label(line.treatment), tone: needs_review && gap_messages ? :warning : :gray,
+                             marker: false, title: (gap_messages if needs_review)) %>
+      <% if gap_messages && !needs_review %>
+        <%= render DS::Pill.new(label: t("zakah.lines.warning"), tone: :warning, marker: false, title: gap_messages) %>
+      <% end %>
+    </div>
+    <%= zakah_ruling_hint(line.account, line.treatment) %>
   <% end %>
   <% table.with_column(t("zakah.lines.value"), numeric: true, class: "privacy-sensitive") do |line| %>
     <%= zakah_amount(line.value) %>
-  <% end %>
-  <% table.with_column(t("zakah.lines.sources")) do |line| %>
-    <span class="flex flex-wrap gap-x-2 text-xs"><%= render "zakah/sources", sources: zakah_line_sources(line, rules) %></span>
   <% end %>
 <% end %>

@@ -1,9 +1,9 @@
-<%# locals: (breakdown:, rules:) %>
-<%= render "zakah/step", key: "assets", number: 1, title: t("zakah.assets.title"), sources: rules.combine_for_nisab.sources do %>
-  <%= render "zakah/needs_answers", breakdown: breakdown %>
-
-  <% if breakdown.asset_lines.any? %>
-    <%= render "zakah/lines", lines: breakdown.asset_lines, rules: rules, label: t("zakah.assets.table_label") %>
+<%# locals: (breakdown:, rules:, gap_groups:) %>
+<% asset_lines = breakdown.asset_lines %>
+<%= render "zakah/step", key: :assets, title: t("zakah.assets.title"), gap_groups: gap_groups,
+           figure: t("zakah.assets.selected", count: asset_lines.size) do %>
+  <% if asset_lines.any? %>
+    <%= render "zakah/lines", lines: asset_lines, label: t("zakah.assets.table_label") %>
   <% else %>
     <p class="text-sm text-secondary"><%= t("zakah.assets.empty") %></p>
   <% end %>
@@ -11,7 +11,6 @@
   <% if rules.earned_interest.value == :give_away %>
     <%= render DS::Note.new(title: t("zakah.assets.interest_title")) do %>
       <p><%= t("zakah.assets.interest_note") %></p>
-      <p class="flex flex-wrap gap-x-3"><%= render "zakah/sources", sources: rules.earned_interest.sources %></p>
     <% end %>
   <% end %>
 

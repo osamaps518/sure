@@ -3,9 +3,11 @@ en:
   zakah:
     accounts:
       edit:
+        add_account: Add an account
         assets: Assets
         debts: Debts
-        description: Tick the accounts that are yours. Each one you tick counts in full.
+        description: Tick the accounts that are yours. Each zakatable one counts in full.
+        description_with_offsets: Tick the accounts that are yours. Each zakatable one counts in full. Also tick exempt assets you own, such as your home or the car you use. They aren't counted as zakatable, but your personal-need or surplus answer in Debts needs them.
         empty: You have no accounts yet.
         invalid: "%{account}: %{errors}"
         title: Your accounts
@@ -23,6 +25,9 @@ en:
       interest_note: Interest isn't zakatable. All of it must be given away, and giving it away isn't zakah. If a balance here includes interest you earned, take that interest out of it.
       interest_title: Earned interest
       open_form: Choose your accounts
+      selected:
+        one: 1 asset
+        other: "%{count} assets"
       table_label: Your assets
       title: Assets
     total:
