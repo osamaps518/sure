@@ -18,6 +18,7 @@
       <%= render DS::Pill.new(label: t(".status.#{result.status}"), size: :md,
                              tone: result.status == :due ? :success : (incomplete && gap_count.positive? ? :warning : :gray)) %>
     <% end %>
+    <%= render "zakah/ask_button", question: t("zakah.ask.result") %>
     <% if first_step %>
       <%= render DS::Link.new(text: t(".review_items", count: gap_count), href: "##{zakah_step_anchor(first_step)}", variant: :default, data: fragment_link) %>
     <% end %>
@@ -43,18 +44,21 @@
         <%= render "zakah/family_food", result: result %>
       </div>
 
-      <div class="flex flex-wrap gap-x-5 gap-y-1 text-sm text-secondary">
+      <div class="flex flex-wrap items-center gap-x-5 gap-y-1 text-sm text-secondary">
         <p>
           <%= t(".net_wealth") %>
           <span class="font-medium text-primary tabular-nums privacy-sensitive" data-zakah-summary-net><%= zakah_amount(net) %></span>
         </p>
-        <p>
-          <%= t(".nisab") %>
-          <span class="font-medium text-primary tabular-nums privacy-sensitive" data-zakah-summary-nisab><%= zakah_amount(nisab.threshold) %></span>
-          <% if nisab.basis %>
-            <%= t(".nisab_basis", metal: t("zakah.nisab.basis.#{nisab.basis}")) %>
-          <% end %>
-        </p>
+        <div class="flex items-center gap-1">
+          <p>
+            <%= t(".nisab") %>
+            <span class="font-medium text-primary tabular-nums privacy-sensitive" data-zakah-summary-nisab><%= zakah_amount(nisab.threshold) %></span>
+            <% if nisab.basis %>
+              <%= t(".nisab_basis", metal: t("zakah.nisab.basis.#{nisab.basis}")) %>
+            <% end %>
+          </p>
+          <%= render "zakah/ask_button", question: t("zakah.ask.nisab") %>
+        </div>
       </div>
 
       <% if bar %>

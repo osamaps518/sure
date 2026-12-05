@@ -14,6 +14,11 @@
       <% if gap_messages && !needs_review %>
         <%= render DS::Pill.new(label: t("zakah.lines.warning"), tone: :warning, marker: false, title: gap_messages) %>
       <% end %>
+      <% if line.treatment == :exempt %>
+        <%= render "zakah/ask_button", question: t("zakah.ask.exempt_account", account: line.account.name) %>
+      <% elsif needs_review || gap_messages %>
+        <%= render "zakah/ask_button", question: t("zakah.ask.review_account", account: line.account.name) %>
+      <% end %>
     </div>
     <%= zakah_ruling_hint(line.account, line.treatment) %>
   <% end %>

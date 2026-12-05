@@ -71,6 +71,42 @@ class ZakahControllerTest < ActionDispatch::IntegrationTest
     assert_select "a[href*='islamweb.net'][href*='/fatwa/']", count: 0
   end
 
+  test "the summary can start a chat about the result or nisab" do
+    set_preferences("preview_features_enabled" => true, "zakah_enabled" => true)
+    Zakah::PriceHistory.any_instance.stubs(:import_if_missing).returns(Zakah::PriceHistory::Status.new)
+
+    get zakah_path
+
+    forms = css_select("[data-zakah-summary] form")
+    questions = forms.map { |form| form.at_css("input[name='chat[content]']")["value"] }
+    assert_equal [ I18n.t("zakah.ask.result"), I18n.t("zakah.ask.nisab") ], questions
+    forms.zip(questions).each do |form, question|
+      label = I18n.t("zakah.ask.label", question: question)
+      assert_equal chats_path, form["action"]
+      assert_equal "post", form["method"]
+      assert_select form, "button[data-turbo-frame=sidebar_chat][data-action='app-layout#openRightSidebar'][aria-label=?]", label
+      assert_select form, "button[data-turbo-frame=_top][aria-label=?]", label
+    end
+
+    assert_difference -> { @user.chats.count }, 1 do
+      post forms.first["action"], params: { chat: { content: questions.first } }
+    end
+    chat = @user.reload.last_viewed_chat
+    assert_redirected_to chat_path(chat, thinking: true)
+    assert_equal questions.first, chat.messages.find_by!(type: "UserMessage").content
+  end
+
+  test "hides every ask button when the user has disabled AI chat" do
+    @user.update!(ai_enabled: false)
+    set_preferences("preview_features_enabled" => true, "zakah_enabled" => true)
+    Zakah::PriceHistory.any_instance.stubs(:import_if_missing).returns(Zakah::PriceHistory::Status.new)
+
+    get zakah_path
+
+    assert_select "[data-zakah-summary=incomplete]"
+    assert_select "main form[action=?]", chats_path, count: 0
+  end
+
   test "the madhab picker offers the four schools, with Maliki as the default" do
     set_preferences("preview_features_enabled" => true, "zakah_enabled" => true)
     Zakah::PriceHistory.any_instance.stubs(:import_if_missing).returns(Zakah::PriceHistory::Status.new)

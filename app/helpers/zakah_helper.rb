@@ -40,11 +40,15 @@ module ZakahHelper
     valuation_gaps = step_gaps.except(:hawl).values.flatten + breakdown.gaps + breakdown.amount_gaps.values.flatten
     hidden_reasons = preparing_prices ? zakah_preparing_gap_reasons(hawl.gaps) : []
     visible_gaps = (valuation_gaps + step_gaps.fetch(:hawl) + result.gaps).reject { |gap| hidden_reasons.include?(gap.reason) }
-    by_owner = visible_gaps.uniq { |gap| [ gap.reason, gap.subject ] }.group_by { |gap| zakah_gap_owner(gap) }
+    gap_key = ->(gap) { [ gap.reason, gap.subject ] }
+    by_owner = visible_gaps.uniq(&gap_key).group_by { |gap| zakah_gap_owner(gap) }
+    blocking_keys = result.gaps.to_set(&gap_key)
 
     STEP_ORDER.index_with do |step|
       owners = step_gaps.fetch(step).filter_map { |gap| zakah_gap_owner(gap) unless hidden_reasons.include?(gap.reason) }
-      { owned: by_owner.fetch(step, []), inherited: STEP_ORDER & (owners - [ step ]) }
+      owned = by_owner.fetch(step, [])
+      blocking = owned.select { |gap| blocking_keys.include?(gap_key.call(gap)) }
+      { owned: owned, blocking: blocking, inherited: STEP_ORDER & (owners - [ step ]) }
     end
   end
 

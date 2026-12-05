@@ -1,0 +1,13 @@
+<%# locals: (question:) %>
+<% if Current.user&.ai_enabled? %>
+  <% label = t("zakah.ask.label", question: question) %>
+  <%= form_with url: chats_path, scope: :chat do |form| %>
+    <%= form.hidden_field :content, value: question, id: nil %>
+    <%# Phones use the full chat page because the sidebar is hidden. %>
+    <% { chat_frame => "hidden lg:inline-flex", _top: "lg:hidden" }.each do |frame, visibility| %>
+      <%= render DS::Button.new(type: :submit, variant: :icon, icon: "circle-help", size: :sm,
+                               title: label, aria: { label: label }, class: visibility, frame: frame,
+                               data: { action: ("app-layout#openRightSidebar" if frame == chat_frame) }) %>
+    <% end %>
+  <% end %>
+<% end %>
