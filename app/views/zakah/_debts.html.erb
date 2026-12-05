@@ -12,17 +12,19 @@
     <%= render "zakah/lines", lines: breakdown.surplus_lines, label: t("zakah.debts.surplus_title") %>
   <% end %>
 
-  <dl class="space-y-1">
-    <%= render DS::DetailRow.new(label: t("zakah.debts.eligible_debt"), value: zakah_amount(breakdown.eligible_debt), value_class: "privacy-sensitive") %>
-    <% if zakah_surplus_first?(rules) %>
-      <%= render DS::DetailRow.new(label: t("zakah.debts.surplus_applied"), value: zakah_amount(net.surplus_applied.amount), value_class: "privacy-sensitive") %>
-    <% end %>
-    <%= render DS::DetailRow.new(label: t("zakah.debts.deducted"), value: deducted, value_class: "privacy-sensitive") %>
-  </dl>
+  <% if owed_lines.any? %>
+    <dl class="space-y-1">
+      <%= render DS::DetailRow.new(label: t("zakah.debts.eligible_debt"), value: zakah_amount(breakdown.eligible_debt), value_class: "privacy-sensitive") %>
+      <% if zakah_surplus_first?(rules) %>
+        <%= render DS::DetailRow.new(label: t("zakah.debts.surplus_applied"), value: zakah_amount(net.surplus_applied.amount), value_class: "privacy-sensitive") %>
+      <% end %>
+      <%= render DS::DetailRow.new(label: t("zakah.debts.deducted"), value: deducted, value_class: "privacy-sensitive") %>
+    </dl>
 
-  <% if rules.debts.value[:interest_owed] == :not_deducted %>
-    <%= render DS::Note.new do %>
-      <p><%= t("zakah.debts.interest_owed_note") %></p>
+    <% if rules.debts.value[:interest_owed] == :not_deducted %>
+      <%= render DS::Note.new do %>
+        <p><%= t("zakah.debts.interest_owed_note") %></p>
+      <% end %>
     <% end %>
   <% end %>
 

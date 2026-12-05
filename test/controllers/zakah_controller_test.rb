@@ -59,6 +59,8 @@ class ZakahControllerTest < ActionDispatch::IntegrationTest
     assert_select "[data-zakah-step=assets] a[href=?][data-turbo-frame=modal]", edit_zakah_accounts_path,
                   text: I18n.t("zakah.assets.open_form"), count: 1
     assert_debt_selection_link
+    assert_select "[data-zakah-step=debts] dt", count: 0
+    assert_select "[data-zakah-step=debts] p", text: I18n.t("zakah.debts.interest_owed_note"), count: 0
     assert_select "[data-zakah-step=hawl] li p", text: /Your wealth could not be compared with nisab on /
     assert_select "[data-zakah-step=nisab] li p", text: "Silver price unavailable for this date."
     assert_select "[data-zakah-step=hawl] [data-zakah-hawl]", count: 0
@@ -317,6 +319,7 @@ class ZakahControllerTest < ActionDispatch::IntegrationTest
     assert_select step, text: /\$10,000\.00/
     assert_select step, text: /\$5,000\.00/
     assert_select step, text: /#{Regexp.escape(ERB::Util.html_escape(I18n.t("zakah.debts.interest_owed_note")))}|#{Regexp.escape(I18n.t("zakah.debts.interest_owed_note"))}/
+    assert_select "#{step} dt", text: I18n.t("zakah.debts.deducted"), count: 1
   end
 
   test "the debts step asks for personal need or surplus when there is debt" do
