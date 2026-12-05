@@ -65,9 +65,7 @@ module ZakahHelper
 
   # A gap's reason as a sentence, naming its subject and date when known.
   def zakah_gap_message(gap)
-    account = gap.subject if gap.subject.is_a?(Account)
-    metal = t("zakah.metals.#{gap.subject}") if gap.reason == :missing_metal_quote
-    t("zakah.gaps.#{gap.reason}", account: account&.name, metal: metal, date: gap.on && format_date(gap.on))
+    gap.message(date: gap.on && format_date(gap.on))
   end
 
   def zakah_amount(money) = money ? format_money(money) : t("zakah.unknown_amount")
@@ -173,9 +171,7 @@ module ZakahHelper
     t("zakah.dates.both", gregorian: gregorian, hijri: zakah_hijri_date(hijri))
   end
 
-  def zakah_hijri_date(hijri)
-    t("zakah.dates.hijri", day: hijri.day, month: t("zakah.dates.hijri_months").fetch(hijri.month - 1), year: hijri.year)
-  end
+  def zakah_hijri_date(hijri) = hijri.formatted
 
   # How many families the zakah due could feed; nil unless zakah is due.
   def zakah_family_food(result)

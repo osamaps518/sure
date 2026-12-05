@@ -18,6 +18,7 @@ en:
         kind_label: Kind of %{name}
         mine: Mine
         mine_label: "%{name} is mine"
+        not_selected: Not selected in your Zakah accounts.
       update:
         saved: Your accounts are saved.
     assets:

@@ -108,7 +108,10 @@ module Assistant
         Function::UpdateBudget
       ]
 
-      classes += PREVIEW_FUNCTION_CLASSES if user&.preview_features_enabled?
+      if user&.preview_features_enabled?
+        classes += PREVIEW_FUNCTION_CLASSES
+        classes << Function::GetZakah if user.zakah_enabled?
+      end
       classes -= FAMILY_CONFIG_FUNCTION_CLASSES if user&.guest?
       classes.select { |fn_class| ai_feature_available?(fn_class, user) }
     end
