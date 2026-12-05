@@ -9,9 +9,11 @@
     <%= render DS::Link.new(text: t("zakah.madhabs.edit_custom"), href: edit_zakah_custom_madhab_path, variant: :secondary, frame: :modal) %>
   </header>
 
-  <%= render "zakah/summary", result: @report.result, breakdown: @report.breakdown, net_figures: @report.net, net: @report.net.net.amount,
-                              nisab: @report.nisab, hawl: @report.hawl, rules: @report.rules, today: @report.today, gap_groups: gap_groups,
-                              preparing_prices: @report.prices.importing %>
+  <%# While the next hawl is pending, the card keeps the last completed year's figures and the ring follows the new hawl. %>
+  <% summary = @report.last_year || @report %>
+  <%= render "zakah/summary", result: summary.result, breakdown: summary.breakdown, net_figures: summary.net, net: summary.net.net.amount,
+                              nisab: summary.nisab, hawl: summary.hawl, rules: @report.rules, today: @report.today, gap_groups: gap_groups,
+                              preparing_prices: @report.prices.importing, progress_hawl: @report.hawl, year: @report.last_year&.year %>
 
   <ol class="space-y-4">
     <% steps = {

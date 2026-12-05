@@ -1,4 +1,5 @@
-<%# locals: (result:, breakdown:, net_figures:, net:, nisab:, hawl:, rules:, today:, gap_groups:, preparing_prices: false) %>
+<%# locals: (result:, breakdown:, net_figures:, net:, nisab:, hawl:, rules:, today:, gap_groups:, preparing_prices: false, progress_hawl: hawl, year: nil) %>
+<%# year: the saved year the figures belong to, tagged with its payment status; progress_hawl: the hawl the ring follows. %>
 <% first_step = zakah_first_gap_step(gap_groups) %>
 <% gap_count = zakah_gap_count(gap_groups) %>
 <% incomplete = result.status == :incomplete %>
@@ -7,13 +8,15 @@
 <% anniversary = zakah_date(hawl.anniversary_on, hawl.anniversary_hijri) if hawl.anniversary_on %>
 <% valued_on = hawl.complete ? hawl.anniversary_on : today %>
 <% bar = zakah_wealth_bar(net, nisab.threshold) %>
-<% progress = zakah_hawl_progress(hawl, today) %>
+<% progress = zakah_hawl_progress(progress_hawl, today) %>
 <% fragment_link = { turbo: false, action: "click->zakah-disclosures#open" } %>
 
 <%= render DS::Card.new(class: "gap-4", data: { zakah_summary: result.status }, aria: { label: t(".title") }) do %>
   <div class="grid grid-cols-[1fr_auto] items-center gap-x-3 gap-y-2 sm:grid-cols-[1fr_auto_auto]">
     <div class="flex flex-wrap items-center gap-2">
-      <% if preparing_only %>
+      <% if year %>
+        <%= render DS::Pill.new(label: t("zakah.history.status.#{year.status}"), size: :md, tone: year.paid? ? :success : :warning) %>
+      <% elsif preparing_only %>
         <%= render DS::Pill.new(label: t("zakah.nisab.preparing.title"), size: :md) %>
       <% else %>
         <%= render DS::Pill.new(label: t(".status.#{result.status}"), size: :md,
