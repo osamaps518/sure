@@ -1,5 +1,6 @@
-<%# locals: (result:, rules:) %>
-<%= render "zakah/step", key: "result", number: 6, title: t("zakah.result.title"), sources: rules.rate.sources do %>
+<%# locals: (result:, rules:, preparing_only: false) %>
+<%= render DS::Card.new(class: "gap-3", data: { zakah_step: "result" }, aria: { labelledby: "zakah-result-title" }) do %>
+  <h2 id="zakah-result-title" class="text-lg font-medium text-primary"><%= t("zakah.result.title") %></h2>
   <% if result.status == :due %>
     <div class="space-y-1">
       <p class="text-2xl font-semibold text-primary tabular-nums privacy-sensitive"><%= format_money(result.due) %></p>
@@ -11,6 +12,6 @@
   <% elsif result.status == :hawl_pending %>
     <p class="text-sm text-secondary"><%= t("zakah.result.hawl_pending", date: l(result.anniversary_on, format: :long)) %></p>
   <% else %>
-    <%= render "zakah/gaps", gaps: result.gaps %>
+    <p class="text-sm text-secondary"><%= t(preparing_only ? "zakah.nisab.preparing.title" : "zakah.estimate_incomplete") %></p>
   <% end %>
 <% end %>

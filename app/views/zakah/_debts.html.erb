@@ -1,14 +1,16 @@
-<%# locals: (breakdown:, net:, rules:) %>
-<%= render "zakah/step", key: "debts", number: 3, title: t("zakah.debts.title"), sources: rules.debts.sources do %>
-  <% if breakdown.owed_lines.any? %>
-    <%= render "zakah/lines", lines: breakdown.owed_lines, rules: rules, label: t("zakah.debts.table_label") %>
+<%# locals: (breakdown:, net:, rules:, gap_groups:) %>
+<% owed_lines = breakdown.owed_lines %>
+<% deducted = zakah_amount(net.deductible.amount) %>
+<%= render "zakah/step", key: :debts, title: t("zakah.debts.title"), figure: deducted, private_figure: true, gap_groups: gap_groups do %>
+  <% if owed_lines.any? %>
+    <%= render "zakah/lines", lines: owed_lines, label: t("zakah.debts.table_label") %>
   <% else %>
     <p class="text-sm text-secondary"><%= t("zakah.debts.empty") %></p>
   <% end %>
 
   <% if zakah_surplus_first?(rules) && breakdown.surplus_lines.any? %>
     <h3 class="text-sm font-medium text-primary"><%= t("zakah.debts.surplus_title") %></h3>
-    <%= render "zakah/lines", lines: breakdown.surplus_lines, rules: rules, label: t("zakah.debts.surplus_title") %>
+    <%= render "zakah/lines", lines: breakdown.surplus_lines, label: t("zakah.debts.surplus_title") %>
   <% end %>
 
   <dl class="space-y-1">
@@ -16,10 +18,8 @@
     <% if zakah_surplus_first?(rules) %>
       <%= render DS::DetailRow.new(label: t("zakah.debts.surplus_applied"), value: zakah_amount(net.surplus_applied.amount), value_class: "privacy-sensitive") %>
     <% end %>
-    <%= render DS::DetailRow.new(label: t("zakah.debts.deducted"), value: zakah_amount(net.deductible.amount), value_class: "privacy-sensitive") %>
+    <%= render DS::DetailRow.new(label: t("zakah.debts.deducted"), value: deducted, value_class: "privacy-sensitive") %>
   </dl>
-
-  <%= render "zakah/gaps", gaps: net.deductible.gaps %>
 
   <% if rules.debts.value[:interest_owed] == :not_deducted %>
     <%= render DS::Note.new do %>

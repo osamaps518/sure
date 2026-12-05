@@ -1,4 +1,5 @@
 require "test_helper"
+require "ostruct"
 
 class ZakahHelperTest < ActionView::TestCase
   include ZakahHelper
@@ -25,4 +26,95 @@ class ZakahHelperTest < ActionView::TestCase
   test "an unknown amount reads Unknown" do
     assert_equal I18n.t("zakah.unknown_amount"), zakah_amount(nil)
   end
+
+  test "valuation gaps win over historical dates and keep distinct accounts" do
+    day = Date.new(2026, 6, 17)
+    checking = accounts(:depository)
+    loan = accounts(:loan)
+    today = Zakah::Gap.new(reason: :missing_fx_rate, subject: checking, on: day)
+    older = today.with(subject: Account.find(checking.id), on: day - 5)
+    debt = today.with(subject: loan)
+
+    groups = gap_groups(lines: [ gap_line(checking, today), gap_line(loan, debt, treatment: :debt) ],
+                        amount_gaps: { zakatable_total: [ today ], eligible_debt: [ debt ] },
+                        hawl: [ older ], history: [ older ], result: [ older, debt ])
+
+    assert_equal [ today, debt ], groups.dig(:assets, :owned)
+    assert_equal [ :assets ], groups.dig(:total, :inherited)
+    assert_equal [ :assets ], groups.dig(:debts, :inherited)
+    assert_equal [ :assets ], groups.dig(:hawl, :inherited)
+    assert_equal 2, zakah_gap_count(groups)
+    assert_equal :assets, zakah_first_gap_step(groups)
+  end
+
+  test "an exempt asset's unanswered offset belongs to debts" do
+    home = accounts(:property)
+    offset = Zakah::Gap.new(reason: :missing_debt_offset, subject: home)
+    groups = gap_groups(lines: [ gap_line(home, offset, treatment: :exempt) ])
+
+    assert_empty groups.dig(:assets, :owned)
+    assert_equal [ :debts ], groups.dig(:assets, :inherited)
+    assert_equal [ offset ], groups.dig(:debts, :owned)
+    assert_equal :debts, zakah_first_gap_step(groups)
+    assert_equal "zakah-step-debts", zakah_step_anchor(:debts)
+  end
+
+  test "gold and silver are distinct gaps, suppressed while quotes prepare" do
+    gold = Zakah::Gap.new(reason: :missing_metal_quote, subject: :gold)
+    silver = gold.with(subject: :silver)
+    unknown_day = Zakah::Gap.new(reason: :hawl_day_unknown, on: Date.new(2026, 6, 17))
+    groups = gap_groups(nisab: [ gold, silver ], hawl: [ unknown_day, gold, silver ])
+
+    assert_equal [ gold, silver ], groups.dig(:nisab, :owned)
+    assert_equal [ unknown_day ], groups.dig(:hawl, :owned)
+    assert_equal [ :nisab ], groups.dig(:hawl, :inherited)
+    assert_equal 3, zakah_gap_count(groups)
+
+    preparing = gap_groups(nisab: [ gold, silver ], hawl: [ unknown_day, gold, silver ], preparing_prices: true)
+
+    assert_equal 0, zakah_gap_count(preparing)
+    assert_nil zakah_first_gap_step(preparing)
+    assert_empty preparing.dig(:hawl, :inherited)
+
+    account_gap = Zakah::Gap.new(reason: :no_accounts_chosen)
+    with_other_gap = gap_groups(nisab: [ gold ], hawl: [ unknown_day, gold, account_gap ], preparing_prices: true)
+
+    assert_equal [ unknown_day ], with_other_gap.dig(:hawl, :owned)
+    assert_equal [ account_gap ], with_other_gap.dig(:assets, :owned)
+    assert_equal 2, zakah_gap_count(with_other_gap)
+  end
+
+  test "figure gaps and defensive result gaps are assigned to the relevant steps" do
+    total = Zakah::Gap.new(reason: :missing_amount, subject: :zakatable_total)
+    debt = total.with(subject: :eligible_debt)
+    surplus = total.with(subject: :surplus_assets)
+    threshold = total.with(subject: :nisab_threshold)
+    calendar = Zakah::Gap.new(reason: :outside_calendar_range)
+    groups = gap_groups(net: [ total ], deductible: [ debt ], surplus: [ surplus ], comparison: [ threshold ], result: [ calendar ])
+
+    assert_equal [ total ], groups.dig(:total, :owned)
+    assert_equal [ surplus, debt ], groups.dig(:debts, :owned)
+    assert_equal [ threshold ], groups.dig(:nisab, :owned)
+    assert_equal [ calendar ], groups.dig(:hawl, :owned)
+    assert_equal [ :total ], groups.dig(:nisab, :inherited)
+    assert_equal :total, zakah_first_gap_step(groups)
+  end
+
+  private
+    def gap_line(account, gap, treatment: :full_balance)
+      Zakah::NetWealth::Line.new(account: account, gaps: [ gap ], treatment: treatment, value: nil,
+                               ruling_key: nil, debt_offset: nil, history_starts_on: nil)
+    end
+
+    def gap_groups(lines: [], amount_gaps: {}, net: [], deductible: [], surplus: [], nisab: [], comparison: [],
+                   hawl: [], history: [], result: [], preparing_prices: false)
+      breakdown = Zakah::NetWealth::Breakdown.new(lines: lines, amount_gaps: amount_gaps, gaps: [],
+                                                zakatable_total: nil, eligible_debt: nil, surplus_assets: nil,
+                                                earned_interest: nil, interest_owed: nil)
+      figures = OpenStruct.new(net: OpenStruct.new(gaps: net), deductible: OpenStruct.new(gaps: deductible),
+                               surplus_applied: OpenStruct.new(gaps: surplus))
+      zakah_gap_groups(breakdown: breakdown, net: figures, nisab: OpenStruct.new(gaps: nisab),
+                       comparison: OpenStruct.new(gaps: comparison), hawl: OpenStruct.new(gaps: hawl),
+                       history: OpenStruct.new(gaps: history), result: OpenStruct.new(gaps: result), preparing_prices: preparing_prices)
+    end
 end

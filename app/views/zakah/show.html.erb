@@ -1,4 +1,6 @@
-<div class="@container space-y-6 pb-6 lg:pb-12">
+<% gap_groups = zakah_gap_groups(breakdown: @breakdown, net: @net, nisab: @nisab, comparison: @comparison,
+                                 hawl: @hawl, history: @hawl_history, result: @result, preparing_prices: @preparing_prices) %>
+<div class="@container space-y-6 pb-6 lg:pb-12" data-controller="zakah-disclosures">
   <header>
     <div class="flex items-center gap-2">
       <h1 class="text-2xl font-semibold text-primary"><%= t(".title") %></h1>
@@ -7,11 +9,16 @@
   </header>
 
   <ol class="space-y-4">
-    <li><%= render "zakah/assets", breakdown: @breakdown, rules: @rules %></li>
-    <li><%= render "zakah/total", breakdown: @breakdown, rules: @rules %></li>
-    <li><%= render "zakah/debts", breakdown: @breakdown, net: @net, rules: @rules %></li>
-    <li><%= render "zakah/nisab", nisab: @nisab, comparison: @comparison, preparing_prices: @preparing_prices, rules: @rules %></li>
-    <li><%= render "zakah/hawl", hawl: @hawl, history: @hawl_history, rules: @rules %></li>
-    <li><%= render "zakah/result", result: @result, rules: @rules %></li>
+    <% steps = {
+         assets: { breakdown: @breakdown, rules: @rules },
+         total: { breakdown: @breakdown },
+         debts: { breakdown: @breakdown, net: @net, rules: @rules },
+         nisab: { nisab: @nisab, rules: @rules, preparing_prices: @preparing_prices },
+         hawl: { hawl: @hawl, history: @hawl_history }
+       } %>
+    <% ZakahHelper::STEP_ORDER.each do |key| %>
+      <li><%= render "zakah/#{key}", **steps.fetch(key), gap_groups: gap_groups %></li>
+    <% end %>
+    <li><%= render "zakah/result", result: @result, rules: @rules, preparing_only: @preparing_prices && zakah_gap_count(gap_groups).zero? %></li>
   </ol>
 </div>

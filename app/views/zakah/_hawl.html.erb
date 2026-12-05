@@ -1,5 +1,5 @@
-<%# locals: (hawl:, rules:, history: nil) %>
-<%= render "zakah/step", key: "hawl", number: 5, title: t("zakah.hawl.title"), sources: rules.hawl.sources do %>
+<%# locals: (hawl:, history:, gap_groups:) %>
+<%= render "zakah/step", key: :hawl, title: t("zakah.hawl.title"), figure: zakah_hawl_figure(hawl), gap_groups: gap_groups do %>
   <p class="text-sm text-secondary"><%= t("zakah.hawl.explanation") %></p>
 
   <% if (drop = hawl.reset) %>
@@ -58,12 +58,11 @@
     </div>
   <% end %>
 
-  <%= render "zakah/gaps", gaps: (hawl.gaps + (history&.gaps || [])).uniq %>
   <% if history&.gaps&.any? %>
     <p class="text-sm text-secondary" data-zakah-hawl="enter_yourself"><%= t("zakah.hawl.history.enter_yourself") %></p>
   <% end %>
   <% if hawl.found_start_on && !hawl.confirmed_start_on %>
-    <%= render DS::Button.new(text: t("zakah.hawl.confirm_found"), href: zakah_hawl_path, method: :patch,
+    <%= render DS::Button.new(text: t("zakah.hawl.confirm_found"), href: zakah_hawl_path, method: :patch, id: "zakah-hawl-confirm",
                               params: { zakah_setting: { hawl_start_on: hawl.found_start_on.iso8601 } }) %>
   <% end %>
   <%= render DS::Link.new(text: t("zakah.hawl.open_form"), href: edit_zakah_hawl_path, variant: :secondary, frame: :modal) %>

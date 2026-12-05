@@ -1,21 +1,21 @@
-<%# locals: (nisab:, comparison:, rules:, preparing_prices: false) %>
-<%= render "zakah/step", key: "nisab", number: 4, title: t("zakah.nisab.title"), sources: rules.nisab.sources do %>
+<%# locals: (nisab:, rules:, preparing_prices:, gap_groups:) %>
+<% pending = preparing_prices && nisab.threshold.nil? %>
+<% figure = pending ? t("zakah.nisab.preparing.short") : zakah_amount(nisab.threshold) %>
+<%= render "zakah/step", key: :nisab, title: t("zakah.nisab.title"), figure: figure, private_figure: !pending, gap_groups: gap_groups do %>
   <p class="text-sm text-secondary"><%= t("zakah.nisab.explanation") %></p>
 
   <dl class="space-y-1">
     <% nisab.metal_values.each do |value| %>
       <%= render DS::DetailRow.new(label: t("zakah.metals.#{value.metal}"), data: { zakah_metal: value.metal }) do |row| %>
         <% row.with_value do %>
+          <span class="block tabular-nums privacy-sensitive" data-zakah-nisab-value="<%= value.metal %>">
+            <%= t("zakah.nisab.grams_value", grams: value.grams, amount: zakah_amount(value.amount)) %>
+          </span>
           <% if value.per_gram %>
-            <span class="tabular-nums"><%= t("zakah.nisab.per_gram", price: format_money(value.per_gram)) %></span>
-            <span class="text-secondary"><%= t("zakah.nisab.quoted_on", date: format_date(value.quoted_on)) %></span>
-            <% if value.amount %>
-              <span class="tabular-nums" data-zakah-nisab-value="<%= value.metal %>">
-                <%= t("zakah.nisab.grams_value", grams: value.grams, amount: format_money(value.amount)) %>
-              </span>
-            <% end %>
-          <% else %>
-            <span class="text-secondary"><%= t("zakah.nisab.no_price") %></span>
+            <span class="block text-xs text-secondary">
+              <span class="tabular-nums privacy-sensitive"><%= t("zakah.nisab.per_gram", price: format_money(value.per_gram)) %></span>
+              <%= t("zakah.nisab.quoted_on", date: format_date(value.quoted_on)) %>
+            </span>
           <% end %>
         <% end %>
       <% end %>
@@ -23,7 +23,7 @@
   </dl>
 
   <% if nisab.threshold %>
-    <p class="text-sm font-medium text-primary" data-zakah-nisab="threshold">
+    <p class="text-sm font-medium text-primary privacy-sensitive" data-zakah-nisab="threshold">
       <%= t("zakah.nisab.threshold.#{rules.nisab.value.fetch(:basis)}",
             amount: format_money(nisab.threshold), metal: t("zakah.nisab.basis.#{nisab.basis}")) %>
     </p>
@@ -35,6 +35,4 @@
       <%= render DS::Link.new(text: t("zakah.nisab.preparing.reload"), href: zakah_path, variant: :secondary, icon: "refresh-cw") %>
     </div>
   <% end %>
-
-  <%= render "zakah/gaps", gaps: zakah_gaps_to_show((nisab.gaps + comparison.gaps).uniq, preparing_prices: preparing_prices) %>
 <% end %>
