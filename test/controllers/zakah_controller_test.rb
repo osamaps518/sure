@@ -43,7 +43,7 @@ class ZakahControllerTest < ActionDispatch::IntegrationTest
 
   test "renders the summary and five ordered disclosures without citations" do
     set_preferences("preview_features_enabled" => true, "zakah_enabled" => true)
-    Zakah::PriceHistory.any_instance.stubs(:import_if_missing).returns(false)
+    Zakah::PriceHistory.any_instance.stubs(:import_if_missing).returns(Zakah::PriceHistory::Status.new)
 
     get zakah_path
 
@@ -91,7 +91,7 @@ class ZakahControllerTest < ActionDispatch::IntegrationTest
   test "step 4 shows both cached nisab values and the lower threshold without reloading quotes" do
     set_preferences("preview_features_enabled" => true, "zakah_enabled" => true)
     Rails.stubs(:cache).returns(ActiveSupport::Cache::MemoryStore.new)
-    Zakah::PriceHistory.any_instance.stubs(:import_if_missing).returns(false)
+    Zakah::PriceHistory.any_instance.stubs(:import_if_missing).returns(Zakah::PriceHistory::Status.new)
     currency = @user.family.primary_currency_code
     { "XAU" => 100, "XAG" => 1 }.each do |code, per_gram|
       ExchangeRate.create!(from_currency: code, to_currency: currency, date: Date.current,
@@ -122,7 +122,7 @@ class ZakahControllerTest < ActionDispatch::IntegrationTest
 
   test "while price history downloads, step 4 says so instead of listing missing prices" do
     set_preferences("preview_features_enabled" => true, "zakah_enabled" => true)
-    Zakah::PriceHistory.any_instance.stubs(:import_if_missing).returns(true)
+    Zakah::PriceHistory.any_instance.stubs(:import_if_missing).returns(Zakah::PriceHistory::Status.new(importing: true))
 
     get zakah_path
 
@@ -194,25 +194,9 @@ class ZakahControllerTest < ActionDispatch::IntegrationTest
                   text: I18n.t("zakah.gaps.missing_fx_rate", account: account.name, date: "16.06.2026")
   end
 
-  test "legacy attempts show retry guidance without a deadline" do
-    enable_zakah_for_walk
-    Rails.stubs(:cache).returns(ActiveSupport::Cache::MemoryStore.new)
-    first = HAWL_TODAY - 1.year - Zakah::Rates::LOOKBACK_DAYS
-    %w[XAU XAG].each do |metal|
-      key = [ "zakah_price_history", :attempt, metal, @user.family.primary_currency_code, first, HAWL_TODAY ].join(":")
-      Rails.cache.write(key, "legacy", expires_in: 1.hour)
-    end
-
-    assert_no_enqueued_jobs(only: Zakah::PriceHistoryImportJob) { get zakah_path }
-
-    assert_response :success
-    assert_select "[data-zakah-nisab=preparing]", count: 0
-    assert_select "[data-zakah-nisab=retry]", text: /#{Regexp.escape(I18n.t("zakah.nisab.retry.later"))}/, count: 1
-  end
-
   test "preparing prices alone do not create a summary review action" do
     set_preferences("preview_features_enabled" => true, "zakah_enabled" => true)
-    Zakah::PriceHistory.any_instance.stubs(:import_if_missing).returns(true)
+    Zakah::PriceHistory.any_instance.stubs(:import_if_missing).returns(Zakah::PriceHistory::Status.new(importing: true))
     seed_checking_balances(@user, Date.current - 1 => 1_000)
 
     get zakah_path
@@ -415,7 +399,7 @@ class ZakahControllerTest < ActionDispatch::IntegrationTest
 
   test "a price gap shows a lower bound and no proposal" do
     enable_zakah_for_walk
-    Zakah::PriceHistory.any_instance.stubs(:import_if_missing).returns(false)
+    Zakah::PriceHistory.any_instance.stubs(:import_if_missing).returns(Zakah::PriceHistory::Status.new)
     seed_checking_balances(@user, HAWL_TODAY - 10 => 400, HAWL_TODAY - 9 => 1000)
     seed_metal_quotes(HAWL_TODAY - 10, HAWL_TODAY, step: 1, metals: { "XAU" => 100 })
     [ HAWL_TODAY - 9, HAWL_TODAY - 2 ].each { |date| seed_metal_quotes(date, metals: { "XAG" => 1 }) }
@@ -502,7 +486,7 @@ class ZakahControllerTest < ActionDispatch::IntegrationTest
     start = HAWL_START_ON
     today = start + 9
     enable_zakah_for_walk(today)
-    Zakah::PriceHistory.any_instance.stubs(:import_if_missing).returns(false)
+    Zakah::PriceHistory.any_instance.stubs(:import_if_missing).returns(Zakah::PriceHistory::Status.new)
     seed_checking_balances(@user, start - 1 => 400, start => 1000, start + 2 => 400, start + 3 => 1200)
     seed_metal_quotes(start - 1, today, step: 1, metals: { "XAU" => 100 })
     [ start - 1, start, start + 7 ].each { |date| seed_metal_quotes(date, metals: { "XAG" => 1 }) }

@@ -1,5 +1,5 @@
 <% gap_groups = zakah_gap_groups(breakdown: @breakdown, net: @net, nisab: @nisab, comparison: @comparison,
-                                 hawl: @hawl, history: @hawl_history, result: @result, preparing_prices: @preparing_prices) %>
+                                 hawl: @hawl, history: @hawl_history, result: @result, preparing_prices: @prices.importing) %>
 <div class="@container space-y-6 pb-6 lg:pb-12" data-controller="zakah-disclosures">
   <header>
     <div class="flex items-center gap-2">
@@ -9,15 +9,14 @@
   </header>
 
   <%= render "zakah/summary", result: @result, net: @net.net.amount, nisab: @nisab, hawl: @hawl, rules: @rules,
-                              today: @today, gap_groups: gap_groups, preparing_prices: @preparing_prices %>
+                              today: @today, gap_groups: gap_groups, preparing_prices: @prices.importing %>
 
   <ol class="space-y-4">
     <% steps = {
          assets: { breakdown: @breakdown, rules: @rules },
          total: { breakdown: @breakdown },
          debts: { breakdown: @breakdown, net: @net, rules: @rules },
-         nisab: { nisab: @nisab, rules: @rules, preparing_prices: @preparing_prices,
-                  prices_retry_throttled: @prices_retry_throttled, prices_retry_at: @prices_retry_at },
+         nisab: { nisab: @nisab, rules: @rules, prices: @prices },
          hawl: { hawl: @hawl, history: @hawl_history }
        } %>
     <% ZakahHelper::STEP_ORDER.each do |key| %>
