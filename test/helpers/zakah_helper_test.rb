@@ -100,6 +100,34 @@ class ZakahHelperTest < ActionView::TestCase
     assert_equal :total, zakah_first_gap_step(groups)
   end
 
+  test "the wealth bar displays zero, equality and a threshold marker below the fill" do
+    threshold = Money.new(595, "USD")
+
+    assert_equal({ net_percent: 0.0, threshold_percent: 100.0, reached: false }, zakah_wealth_bar(Money.new(0, "USD"), threshold))
+    assert_equal({ net_percent: 100.0, threshold_percent: 100.0, reached: true }, zakah_wealth_bar(threshold, threshold))
+    assert_equal({ net_percent: 100.0, threshold_percent: 50.0, reached: true }, zakah_wealth_bar(threshold * 2, threshold))
+  end
+
+  test "the wealth bar requires known values and a positive threshold" do
+    amount = Money.new(595, "USD")
+
+    assert_nil zakah_wealth_bar(nil, amount)
+    assert_nil zakah_wealth_bar(amount, nil)
+    assert_nil zakah_wealth_bar(amount, Money.new(0, "USD"))
+  end
+
+  test "hawl progress clamps elapsed days to the actual confirmed interval" do
+    start = Date.new(2024, 4, 9)
+    anniversary = Date.new(2025, 3, 29)
+    hawl = Data.define(:confirmed_start_on, :anniversary_on).new(start, anniversary)
+
+    assert_equal({ days: 354, elapsed: 0, percent: 0, complete: false }, zakah_hawl_progress(hawl, start - 1))
+    assert_equal({ days: 354, elapsed: 177, percent: 50, complete: false }, zakah_hawl_progress(hawl, start + 177))
+    assert_equal({ days: 354, elapsed: 354, percent: 100, complete: true }, zakah_hawl_progress(hawl, anniversary + 10))
+    assert_nil zakah_hawl_progress(hawl.with(confirmed_start_on: nil), anniversary)
+    assert_nil zakah_hawl_progress(hawl.with(anniversary_on: start), anniversary)
+  end
+
   private
     def gap_line(account, gap, treatment: :full_balance)
       Zakah::NetWealth::Line.new(account: account, gaps: [ gap ], treatment: treatment, value: nil,

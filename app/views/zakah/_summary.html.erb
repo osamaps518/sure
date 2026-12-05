@@ -1,0 +1,109 @@
+<%# locals: (result:, net:, nisab:, hawl:, rules:, today:, gap_groups:, preparing_prices: false) %>
+<% first_step = zakah_first_gap_step(gap_groups) %>
+<% gap_count = zakah_gap_count(gap_groups) %>
+<% incomplete = result.status == :incomplete %>
+<% preparing_only = incomplete && preparing_prices && gap_count.zero? %>
+<% below_today = result.status == :below_nisab && hawl.below_nisab_today %>
+<% anniversary = zakah_date(hawl.anniversary_on, hawl.anniversary_hijri) if hawl.anniversary_on %>
+<% valued_on = hawl.complete ? hawl.anniversary_on : today %>
+<% bar = zakah_wealth_bar(net, nisab.threshold) %>
+<% progress = zakah_hawl_progress(hawl, today) %>
+<% fragment_link = { turbo: false, action: "click->zakah-disclosures#open" } %>
+
+<%= render DS::Card.new(class: "gap-4", data: { zakah_summary: result.status }, aria: { label: t(".title") }) do %>
+  <div class="flex flex-wrap items-center gap-2">
+    <% if incomplete && gap_count.positive? %>
+      <%= render DS::Pill.new(label: t(".incomplete", count: gap_count), tone: :warning, size: :md) %>
+    <% elsif preparing_only %>
+      <%= render DS::Pill.new(label: t("zakah.nisab.preparing.title"), size: :md) %>
+    <% else %>
+      <%= render DS::Pill.new(label: t(".status.#{result.status}"), size: :md, tone: result.status == :due ? :success : :gray) %>
+      <% if gap_count.positive? %>
+        <%= render DS::Pill.new(label: t(".missing_items", count: gap_count), tone: :warning, size: :md) %>
+      <% end %>
+    <% end %>
+    <% if first_step %>
+      <%= render DS::Link.new(text: t(".review"), href: "##{zakah_step_anchor(first_step)}", variant: :default, data: fragment_link) %>
+    <% end %>
+  </div>
+
+  <div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+    <div class="min-w-0 flex-1 space-y-2">
+      <p class="text-3xl font-medium leading-tight text-primary" data-zakah-headline>
+        <% if result.status == :due %>
+          <span class="tabular-nums privacy-sensitive"><%= format_money(result.due) %></span>
+        <% elsif result.status == :hawl_pending %>
+          <%= anniversary %>
+        <% elsif result.status == :below_nisab %>
+          <%= t(".no_zakah_due") %>
+        <% else %>
+          <%= t(".unknown") %>
+        <% end %>
+      </p>
+
+      <div class="flex flex-wrap gap-x-5 gap-y-1 text-sm text-secondary">
+        <p>
+          <%= t(".net_wealth") %>
+          <span class="font-medium text-primary tabular-nums privacy-sensitive" data-zakah-summary-net><%= zakah_amount(net) %></span>
+        </p>
+        <p>
+          <%= t(".nisab") %>
+          <span class="font-medium text-primary tabular-nums privacy-sensitive" data-zakah-summary-nisab><%= zakah_amount(nisab.threshold) %></span>
+          <% if nisab.basis %>
+            <%= t(".nisab_basis", metal: t("zakah.nisab.basis.#{nisab.basis}")) %>
+          <% end %>
+        </p>
+      </div>
+
+      <% if bar %>
+        <div class="relative h-1.5 overflow-hidden rounded-full bg-surface-inset" role="img"
+             aria-label="<%= t(bar[:reached] ? ".wealth_at_nisab" : ".wealth_below_nisab") %>">
+          <div class="h-full <%= bar[:reached] ? "bg-success" : "bg-current text-secondary" %>" style="width: <%= bar[:net_percent] %>%"></div>
+          <div class="absolute inset-y-0 left-0 right-0.5">
+            <div class="absolute inset-y-0 w-0.5 bg-current text-primary" style="left: <%= bar[:threshold_percent] %>%"></div>
+          </div>
+        </div>
+      <% end %>
+
+      <div class="space-y-1 text-sm text-secondary">
+        <% unless below_today %>
+          <p data-zakah-valued-on><%= t("zakah.result.valued_on", date: l(valued_on, format: :long)) %></p>
+        <% end %>
+
+        <% if hawl.reset %>
+          <p><%= t(".hawl_reset", date: format_date(hawl.reset.on)) %></p>
+        <% end %>
+
+        <% if result.status == :due %>
+          <p><%= t("zakah.hawl.completed_on", date: anniversary) %></p>
+          <p><%= t("zakah.result.rate_of_net", rate: number_to_percentage(rules.rate.value * 100, precision: 2, strip_insignificant_zeros: true)) %></p>
+        <% elsif result.status == :below_nisab %>
+          <p><%= t(below_today ? "zakah.result.below_today" : "zakah.result.below_nisab", date: anniversary) %></p>
+        <% end %>
+
+        <% if incomplete && !hawl.confirmed_start_on && (!preparing_only || hawl.since_at_least_on) %>
+          <% if hawl.found_start_on %>
+            <p><%= t(".hawl_found", date: format_date(hawl.found_start_on)) %></p>
+            <% if anniversary %>
+              <p><%= t("zakah.hawl.proposed_anniversary", date: anniversary) %></p>
+            <% end %>
+            <%= render DS::Link.new(text: t(".review_hawl_date"), href: "#zakah-hawl-confirm", variant: :default, data: fragment_link) %>
+          <% else %>
+            <% if hawl.since_at_least_on %>
+              <p><%= t("zakah.hawl.since_at_least", date: format_date(hawl.since_at_least_on)) %></p>
+            <% end %>
+            <%= render DS::Link.new(text: t("zakah.hawl.open_form"), href: edit_zakah_hawl_path, variant: :default, frame: :modal) %>
+          <% end %>
+        <% end %>
+      </div>
+    </div>
+
+    <% if progress %>
+      <% caption = t(".hawl_progress", elapsed: progress[:elapsed], days: progress[:days]) %>
+      <div class="flex shrink-0 items-center gap-2 text-xs text-secondary sm:flex-col">
+        <%= render DS::ProgressRing.new(percent: progress[:percent], tone: progress[:complete] ? :success : :neutral, label: caption) %>
+        <p aria-hidden="true"><%= caption %></p>
+      </div>
+    <% end %>
+  </div>
+<% end %>

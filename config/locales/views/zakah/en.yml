@@ -27,7 +27,6 @@ en:
       - Shawwal
       - Dhu al-Qadah
       - Dhu al-Hijjah
-    estimate_incomplete: Estimate incomplete
     gap_actions:
       choose_kind: Choose a kind
       review_found_date: Go to the date confirmation
@@ -57,30 +56,43 @@ en:
       ruling: Ruling
       value: Value
       warning: Review
-    needs_answers:
-      choose_kinds: Choose kinds
-      choose_offsets: Answer for your debts
-      kinds:
-        one: 1 account needs a kind
-        other: "%{count} accounts need a kind"
-      offsets:
-        one: 1 asset needs a personal need or surplus answer
-        other: "%{count} assets need a personal need or surplus answer"
-      title: Some answers are missing
     not_enabled: Turn on Zakah in Settings → Preferences to see this page.
     preference:
       description: Show a Zakah page in the sidebar, under Portfolio.
       title: Zakah
     result:
-      below_nisab: Below nisab — no zakah is due.
+      below_nisab: Below nisab on the hawl anniversary of %{date}.
       below_today: Below nisab today. No zakah is due for the current hawl.
-      hawl_pending: Hawl completes on %{date}.
       rate_of_net: "%{rate} of the net zakatable wealth held that day."
-      title: Zakah due
       valued_on: Valued on %{date}
     save: Save
     show:
       title: Zakah
+    summary:
+      hawl_found: Found hawl start %{date}.
+      hawl_progress: "%{elapsed} of %{days} days elapsed"
+      hawl_reset: Your hawl reset on %{date} when your wealth fell below nisab.
+      incomplete:
+        one: Estimate incomplete · 1 item to review
+        other: Estimate incomplete · %{count} items to review
+      missing_items:
+        one: 1 item to review
+        other: "%{count} items to review"
+      net_wealth: Net zakatable wealth
+      nisab: Nisab
+      nisab_basis: "(%{metal})"
+      no_zakah_due: No zakah due
+      review: Review
+      review_hawl_date: Review the date to confirm
+      status:
+        below_nisab: Below nisab
+        due: Zakah due
+        hawl_pending: Hawl pending
+        incomplete: Estimate incomplete
+      title: Zakah estimate
+      unknown: "—"
+      wealth_at_nisab: Net zakatable wealth reaches nisab
+      wealth_below_nisab: Net zakatable wealth is below nisab
     step:
       incomplete: "Incomplete:"
       see_step: See step %{number}
