@@ -63,7 +63,7 @@ class Zakah::ClassificationTest < ActiveSupport::TestCase
   end
 
   test "every reachable key has a ruling" do
-    rulings = Zakah::Madhabs::Islamweb.new.assets
+    rulings = Zakah::Madhabs::Maliki.new.assets
     accounts = Account.where(family: families(:dylan_family)).to_a + [ pension ]
 
     accounts.each do |account|

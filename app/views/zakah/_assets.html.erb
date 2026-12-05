@@ -7,6 +7,7 @@
   <% else %>
     <p class="text-sm text-secondary"><%= t("zakah.assets.empty") %></p>
   <% end %>
+  <%= zakah_rule_note(rules, :worn_jewelry) %>
 
   <% if rules.earned_interest.value == :give_away %>
     <%= render DS::Note.new(title: t("zakah.assets.interest_title")) do %>

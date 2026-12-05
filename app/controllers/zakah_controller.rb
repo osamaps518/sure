@@ -3,7 +3,8 @@ class ZakahController < ApplicationController
 
   def show
     @today = Date.current
-    @rules = zakah_setting.rules
+    @setting = zakah_setting
+    @rules = @setting.rules
     net_wealth = Zakah::NetWealth.new(Current.user, rules: @rules)
     hawl = Zakah::Hawl.new(Current.user, net_wealth: net_wealth)
     @prices = Zakah::PriceHistory.new(net_wealth, today: @today,

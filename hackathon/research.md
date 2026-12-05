@@ -1,6 +1,6 @@
 # Zakatable and non-zakatable assets
 
-Which assets count toward zakah, which don't, and which need review, following Islamweb's rulings. Each row links the fatwa it comes from. The rulings and sources are taken from [MERGED_FINDINGS.md](MERGED_FINDINGS.md), where every link was checked on 2026-12-04. Arabic fatwas are marked **[AR]**.
+Which assets count toward zakah, which don't, and which need review, following the Islamweb fatwas the app cites. Each row links the fatwa it comes from. The rulings and sources are taken from [MERGED_FINDINGS.md](MERGED_FINDINGS.md), where every link was checked on 2026-12-04. Arabic fatwas are marked **[AR]**.
 
 The "Sure account type" column names the account type the asset usually sits in (`Accountable::TYPES`, `app/models/concerns/accountable.rb`). Sure can't tell intention on its own: an `Investment` account may hold trading shares, long-term shares or a pension, and a `Property` may be a home or land for resale, so the user has to tag those accounts.
 
@@ -74,15 +74,47 @@ Decided on 2026-12-04.
 
 ### Rulings profiles
 
-- The rules come from a profile. The default profile is **Islamweb**, not "Maliki". Islamweb names Imam Malik's view only for debts ([en/298531](https://www.islamweb.net/en/fatwa/298531/)). For combining cash, gold and silver it follows the majority view ([en/401332](https://www.islamweb.net/en/fatwa/401332/)), and it makes its own choice on the nisab ([en/470932](https://www.islamweb.net/en/fatwa/470932/)).
+- The rules come from a madhab's profile. The default is **Maliki**. Islamweb is a fatwa site, not a madhab: its fatwas are cited as sources, and it is not offered as a profile. Islamweb names Imam Malik's view only for debts ([en/298531](https://www.islamweb.net/en/fatwa/298531/)). For combining cash, gold and silver it follows the majority view ([en/401332](https://www.islamweb.net/en/fatwa/401332/)), and it makes its own choice on the nisab ([en/470932](https://www.islamweb.net/en/fatwa/470932/)).
 - A new profile, such as one for a madhab, sets its own values for:
-  - nisab: gold and silver grams, and which one to use (Islamweb: the lower of 85 g gold and 595 g silver)
-  - which assets are zakatable (Islamweb: the tables above)
+  - nisab: gold and silver grams, and which one to use (now: the lower of 85 g gold and 595 g silver, per Islamweb)
+  - which assets are zakatable (now: the tables above)
   - whether worn jewelry is zakatable
   - whether gold, silver, cash and trade goods are combined to reach nisab
   - the debt rule
   - whether the hawl breaks when wealth drops below nisab
 - Every ruling in a profile links its source.
+
+### Madhabs
+
+The user picks a madhab at the top of the Zakah page. Maliki is the default. The four schools differ on only three rules here; everything else is shared (`Zakah::Madhabs::Base`) and cites Islamweb fatwas. Islamweb is not a madhab and can't be picked; settings that followed it moved to Maliki, which holds the same three rulings. Links checked on 2026-12-05.
+
+| Rule | Hanafi | Maliki | Shafi'i | Hanbali |
+|---|---|---|---|---|
+| Women's worn jewelry | Zakatable (`:market_value`) | Exempt | Exempt (al-asahh) | Exempt (zahir al-madhhab) |
+| Debts you owe | Deducted in full (`:full`) | Set against surplus assets first (`:surplus_first`) | Not deducted (`:none`, al-azhar) | Deducted in full (`:full`) |
+| Wealth drops below nisab during the hawl | The hawl continues: nisab is needed only at the start and the end, and only losing all the wealth breaks it (`:at_ends`) | The hawl breaks (`:any_day`) | The hawl breaks | The hawl breaks |
+
+Sources:
+
+- Jewelry: Hanafi [en/82925](https://www.islamweb.net/en/fatwa/82925/). Maliki, Shafi'i and Hanbali [[AR] 208903](https://www.islamweb.net/ar/fatwa/208903/) and [en/516292](https://www.islamweb.net/en/fatwa/516292/).
+- Debts, all four schools in one fatwa: Dar al-Ifta al-Misriyya [15928](https://www.dar-alifta.org/ar/fatwa/details/15928). Maliki also [en/298531](https://www.islamweb.net/en/fatwa/298531/) and [en/116828](https://www.islamweb.net/en/fatwa/116828/).
+- Hawl: Hanafi, IslamicPortal [175831](https://islamqa.org/hanafi/islamicportal/175831/wealth-decreases-to-less-than-nisab-during-the-year/) and IslamOnline ["النصاب أثناء الحول"](https://fiqh.islamonline.net/%D8%A7%D9%84%D9%86%D8%B5%D8%A7%D8%A8-%D8%A3%D8%AB%D9%86%D8%A7%D8%A1-%D8%A7%D9%84%D8%AD%D9%88%D9%84/). Maliki, Shafi'i and Hanbali [en/151353](https://www.islamweb.net/en/fatwa/151353/) and the same IslamOnline page. The other hawl sources are the shared ones.
+
+Notes:
+
+- Kept the same for all four: the 2.5% rate, nisab as the lower of 85 g gold and 595 g silver, the Umm al-Qura hawl, the other asset rules, and interest owed not deducted.
+- Left out: combining gold and silver for nisab (Shafi'i doesn't combine, but paper money makes it messy) and money owed to you (there is no input for it yet).
+- Hanafi jewelry counts at the account's value, because the app can't take gold by weight yet.
+- Hanafi, Maliki and Hanbali deduct due and deferred debts alike.
+- Islamweb has no single fatwa listing the four schools on debts or on a dip below nisab during the hawl, so those two use Dar al-Ifta (Egypt's official fatwa body), IslamOnline and IslamicPortal.
+- Each card whose rule differs from the default (Maliki) shows one line naming the view and its sources.
+
+### Custom rules
+
+- The user can make their own rules: a name (default "My rules") and one choice for each of the three rules above. "Start from" fills the choices from a madhab.
+- The choices are a closed set: each option is a view one of the madhabs holds, and it keeps that madhab's sources. The rate, nisab and calendar can't be changed.
+- Each card says "Your choice (Hanafi view)" and so on, with the option's sources.
+- Talfiq: mixing views is allowed only for a real need, not to pick the easiest view each time ([Dar al-Ifta research 2393](https://www.dar-alifta.org/ar/fatwaresearch/details/2393/)). The rules form shows this note.
 
 ### Calculation
 

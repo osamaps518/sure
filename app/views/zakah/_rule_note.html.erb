@@ -1,0 +1,10 @@
+<%# locals: (who:, rule:, sources:) %>
+<p class="text-xs text-secondary" data-zakah-rule-note>
+  <%= t("zakah.rule_notes.line", who: who, rule: rule) %>
+  <%= t("zakah.rule_notes.sources") %>
+  <span class="inline-flex flex-wrap gap-x-2">
+    <% sources.each do |source| %>
+      <%= render DS::Link.new(text: source.label, href: source.url, variant: :default, target: "_blank") %>
+    <% end %>
+  </span>
+</p>

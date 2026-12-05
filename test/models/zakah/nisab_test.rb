@@ -165,6 +165,6 @@ class Zakah::NisabTest < ActiveSupport::TestCase
 
     def stub_basis(basis)
       ruling = Zakah::Ruling.new(value: { gold_grams: 85, silver_grams: 595, basis: basis }, sources: [])
-      Zakah::Madhabs::Islamweb.any_instance.stubs(:nisab).returns(ruling)
+      Zakah::Madhabs::Maliki.any_instance.stubs(:nisab).returns(ruling)
     end
 end

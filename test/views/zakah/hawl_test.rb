@@ -10,7 +10,7 @@ class Zakah::HawlViewTest < ActionView::TestCase
   setup do
     @user = users(:family_admin)
     travel_to_family_day(@user, HAWL_TODAY)
-    @rules = Zakah::Madhabs::Islamweb.new
+    @rules = Zakah::Madhabs::Maliki.new
     Current.stubs(:family).returns(families(:dylan_family))
     families(:dylan_family).stubs(:date_format).returns("%d.%m.%Y")
   end
@@ -149,7 +149,7 @@ class Zakah::HawlViewTest < ActionView::TestCase
       result = Zakah::Calculator.result(hawl: hawl, comparison: comparison, net: net.net, rules: @rules)
       gap_groups = zakah_gap_groups(breakdown: breakdown, net: net, nisab: nisab, comparison: comparison, hawl: hawl,
                                     history: history, result: result, preparing_prices: false)
-      render(partial: "zakah/hawl", locals: { hawl: hawl, history: history, gap_groups: gap_groups })
+      render(partial: "zakah/hawl", locals: { hawl: hawl, history: history, rules: @rules, gap_groups: gap_groups })
     end
 
     def confirm(date)

@@ -590,7 +590,7 @@ class Zakah::NetWealthTest < ActiveSupport::TestCase
     vehicle = @user.family.accounts.create!(owner: @user, name: "Euro car", currency: "EUR", balance: 0, accountable: Vehicle.new)
     setting = tick(vehicle, debt_offset: "surplus")
     create_balance(account: vehicle, date: @day, balance: 10_000)
-    rules = Zakah::Madhabs::Islamweb.new
+    rules = Zakah::Madhabs::Maliki.new
 
     result = @subject.on(@day)
 
@@ -625,7 +625,7 @@ class Zakah::NetWealthTest < ActiveSupport::TestCase
     create_balance(account: accounts(:credit_card), date: @day, balance: 1000)
     create_balance(account: accounts(:vehicle), date: @day, balance: 18_000)
 
-    net = Zakah::Calculator.net(@subject.on(@day), rules: Zakah::Madhabs::Islamweb.new)
+    net = Zakah::Calculator.net(@subject.on(@day), rules: Zakah::Madhabs::Maliki.new)
 
     assert_equal [ Zakah::Gap.new(reason: :needs_review, subject: investment) ], net.net.gaps
     assert_equal usd(0), net.deductible.amount
@@ -644,13 +644,13 @@ class Zakah::NetWealthTest < ActiveSupport::TestCase
     eur = ->(amount) { Money.new(amount, "EUR") }
 
     b = @subject.on(@day)
-    net = Zakah::Calculator.net(b, rules: Zakah::Madhabs::Islamweb.new)
+    net = Zakah::Calculator.net(b, rules: Zakah::Madhabs::Maliki.new)
 
     assert_equal [ eur.(10_000), eur.(7_500), eur.(5_000) ], [ b.zakatable_total, b.eligible_debt, b.surplus_assets ]
     assert_equal [ eur.(2_500), eur.(5_000), eur.(7_500) ], [ net.deductible.amount, net.surplus_applied.amount, net.net.amount ]
 
     @user.family.update_column(:currency, nil)
-    net = Zakah::Calculator.net(@subject.on(@day), rules: Zakah::Madhabs::Islamweb.new)
+    net = Zakah::Calculator.net(@subject.on(@day), rules: Zakah::Madhabs::Maliki.new)
     assert_equal usd(15_000), net.net.amount
   end
 
@@ -666,7 +666,7 @@ class Zakah::NetWealthTest < ActiveSupport::TestCase
 
     assert_equal usd(18_000), result.surplus_assets
     assert_equal [ accounts(:vehicle) ], result.surplus_lines.map(&:account)
-    net = Zakah::Calculator.net(result, rules: Zakah::Madhabs::Islamweb.new)
+    net = Zakah::Calculator.net(result, rules: Zakah::Madhabs::Maliki.new)
     assert_equal usd(1_000), net.surplus_applied.amount
     assert_equal usd(0), net.deductible.amount
   end
@@ -717,8 +717,8 @@ class Zakah::NetWealthTest < ActiveSupport::TestCase
   end
 
   test "the debt method decides which gaps count" do
-    full = OpenStruct.new(assets: Zakah::Madhabs::Islamweb.new.assets, debts: Zakah::Ruling.new(value: { method: :full }, sources: []))
-    none = OpenStruct.new(assets: Zakah::Madhabs::Islamweb.new.assets, debts: Zakah::Ruling.new(value: { method: :none }, sources: []))
+    full = OpenStruct.new(assets: Zakah::Madhabs::Maliki.new.assets, debts: Zakah::Ruling.new(value: { method: :full }, sources: []))
+    none = OpenStruct.new(assets: Zakah::Madhabs::Maliki.new.assets, debts: Zakah::Ruling.new(value: { method: :none }, sources: []))
     tick(accounts(:vehicle))
     tick(accounts(:credit_card))
     create_balance(account: accounts(:vehicle), date: @day, balance: 18_000)
@@ -748,7 +748,7 @@ class Zakah::NetWealthTest < ActiveSupport::TestCase
     create_balance(account: accounts(:credit_card), date: @day, balance: 15_000)
     create_balance(account: accounts(:vehicle), date: @day, balance: 10_000)
 
-    net = Zakah::Calculator.net(@subject.on(@day), rules: Zakah::Madhabs::Islamweb.new)
+    net = Zakah::Calculator.net(@subject.on(@day), rules: Zakah::Madhabs::Maliki.new)
 
     assert_equal [ usd(15_000), usd(5_000), usd(10_000) ], [ net.net.amount, net.deductible.amount, net.surplus_applied.amount ]
   end
@@ -815,16 +815,16 @@ class Zakah::NetWealthTest < ActiveSupport::TestCase
   end
 
   test "rules default to the user's madhab" do
-    assert_kind_of Zakah::Madhabs::Islamweb, Zakah::NetWealth.new(@user).rules
+    assert_kind_of Zakah::Madhabs::Maliki, Zakah::NetWealth.new(@user).rules
 
     ZakahSetting.create!(user: @user)
-    assert_kind_of Zakah::Madhabs::Islamweb, Zakah::NetWealth.new(@user).rules
+    assert_kind_of Zakah::Madhabs::Maliki, Zakah::NetWealth.new(@user).rules
     assert_no_difference("ZakahSetting.count") { Zakah::NetWealth.new(@user).on(@day) }
   end
 
   test "an unknown ruling value raises" do
     rules = OpenStruct.new(assets: { depository: Zakah::Ruling.new(value: :bogus, sources: []) },
-                           debts: Zakah::Madhabs::Islamweb.new.debts)
+                           debts: Zakah::Madhabs::Maliki.new.debts)
     tick(@depository)
     create_balance(account: @depository, date: @day, balance: 5000)
 

@@ -1,0 +1,49 @@
+<%= render DS::Dialog.new(disable_frame: !turbo_frame_request?) do |dialog| %>
+  <% dialog.with_header(title: t(".title"), subtitle: t(".description")) %>
+  <% dialog.with_body do %>
+    <% choices = @setting.custom_choices %>
+    <%= styled_form_with model: @setting, url: zakah_custom_madhab_path, method: :patch, class: "space-y-4",
+                         data: { turbo_frame: :_top, controller: "zakah-custom-rules",
+                                 zakah_custom_rules_presets_value: zakah_custom_presets.to_json } do |f| %>
+      <% if @setting.errors.any? %>
+        <%= render DS::Alert.new(message: @setting.errors.full_messages.to_sentence, variant: :error) %>
+      <% end %>
+
+      <%= f.text_field :custom_madhab_name, label: t(".name"), value: zakah_custom_madhab_name(@setting), maxlength: 50, required: true %>
+
+      <%# Outside the setting's scope, so it fills the choices below without being saved. %>
+      <div data-action="change->zakah-custom-rules#startFrom">
+        <%= fields do |start| %>
+          <%= render DS::Select.new(form: start, method: :start_from, label: t(".start_from"), placeholder: t(".start_from_placeholder"),
+                                    items: Zakah::Madhab.keys.map { |key| { value: key, label: zakah_madhab_name(key) } }) %>
+        <% end %>
+      </div>
+
+      <%= f.fields :custom_rules do |rules_form| %>
+        <% Zakah::Madhabs::Custom::OPTIONS.each do |rule, options| %>
+          <fieldset class="space-y-2" data-zakah-custom-rule="<%= rule %>">
+            <legend class="text-sm font-medium text-primary"><%= t(".rules.#{rule}") %></legend>
+            <% options.each_key do |option| %>
+              <div class="flex items-center gap-2">
+                <%= rules_form.radio_button rule, option, checked: choices[rule] == option %>
+                <%= rules_form.label "#{rule}_#{option}", zakah_custom_option_label(rule, option), class: "text-sm text-primary" %>
+              </div>
+            <% end %>
+          </fieldset>
+        <% end %>
+      <% end %>
+
+      <%= render DS::Note.new do %>
+        <p>
+          <%= t(".talfiq_note") %>
+          <%= render DS::Link.new(text: t(".talfiq_source"), href: "https://www.dar-alifta.org/ar/fatwaresearch/details/2393/", variant: :default, target: "_blank") %>
+        </p>
+      <% end %>
+
+      <div class="flex justify-end gap-2">
+        <%= render DS::Button.new(text: t("shared.cancel"), type: :button, variant: :secondary, data: { action: "DS--dialog#close" }) %>
+        <%= render DS::Button.new(text: t("zakah.save"), type: :submit) %>
+      </div>
+    <% end %>
+  <% end %>
+<% end %>

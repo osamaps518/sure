@@ -15,6 +15,11 @@ class Zakah::Hawl
 
   Drop = Data.define(:start_on, :on, :net, :nisab)
 
+  # :any_day: any valued day below nisab breaks the hawl. :at_ends: nisab is
+  # needed only at the start and on the anniversary, so only a valued day with
+  # nothing left (net 0) breaks it.
+  BREAK_RULES = %i[any_day at_ends].freeze
+
   # These gaps mean account history can't verify the hawl start date.
   HISTORY_GAP_REASONS = %i[before_history no_balance_history missing_fx_rate missing_asset_kind unclassified_asset].freeze
 
@@ -52,7 +57,7 @@ class Zakah::Hawl
   # today is a Date in the family's time zone (Date.current in a request).
   def status(today)
     break_rule = rules.fetch(:break_below_nisab)
-    raise ArgumentError, "unknown break_below_nisab: #{break_rule.inspect}" unless break_rule == :any_day
+    raise ArgumentError, "unknown break_below_nisab: #{break_rule.inspect}" unless BREAK_RULES.include?(break_rule)
 
     first = Zakah::PriceHistory.recent_start(today)
     start_on = saved_start_on
@@ -92,29 +97,46 @@ class Zakah::Hawl
     def first_drop(start_on, through, breakdowns, thresholds)
       ((start_on + 1)..through).each do |day|
         net, comparison = comparison_on(day, breakdowns, thresholds)
-        next unless comparison.status == :below_nisab
+        next unless breaks_hawl?(net, comparison)
 
         return Drop.new(start_on: start_on, on: day, net: net.amount, nisab: thresholds.fetch(day).threshold)
       end
       nil
     end
 
+    def breaks_hawl?(net, comparison)
+      return false unless comparison.status == :below_nisab
+
+      rules.fetch(:break_below_nisab) == :any_day || net.amount.zero?
+    end
+
+    # Walks back from today to the last valued day that breaks the hawl. A low
+    # that doesn't break it (:at_ends) is passed over, so the start is the
+    # earliest day at or above nisab since that break. A walk that passes over
+    # only lows to an unknown day or the history limit found no start and
+    # today is below nisab, as a low today shows under :any_day.
     def discover_start(first, today, breakdowns, thresholds)
+      below_today = { found_start_on: nil, below_nisab_today: true, gaps: [] }
       first_above = nil
       today.downto(first) do |day|
-        _, comparison = comparison_on(day, breakdowns, thresholds)
+        net, comparison = comparison_on(day, breakdowns, thresholds)
         case comparison.status
         when :at_or_above_nisab
           first_above = day
         when :below_nisab
+          next unless breaks_hawl?(net, comparison)
+
           return { found_start_on: first_above, below_nisab_today: first_above.nil?, gaps: [] }
         when :incomplete
+          return below_today if first_above.nil? && day < today
+
           gaps = [ Zakah::Gap.new(reason: :hawl_day_unknown, on: day), *comparison.gaps ].uniq
           return { since_at_least_on: first_above, gaps: gaps }
         end
       end
+      return below_today if first_above.nil?
 
-      { since_at_least_on: first, gaps: [ Zakah::Gap.new(reason: :hawl_history_limit, on: first) ] }
+      { since_at_least_on: first_above, gaps: [ Zakah::Gap.new(reason: :hawl_history_limit, on: first) ] }
     end
 
     def unconfirmed_status(discovery, today, breakdowns, thresholds, reset:)

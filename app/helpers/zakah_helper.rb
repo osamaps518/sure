@@ -118,6 +118,43 @@ module ZakahHelper
 
   def zakah_surplus_first?(rules) = rules.debts.value.fetch(:method) == :surplus_first
 
+  def zakah_madhab_name(key) = t("zakah.madhabs.names.#{key}")
+
+  def zakah_custom_madhab_name(setting) = setting.custom_madhab_name || t("zakah.madhabs.default_custom_name")
+
+  # The picker's choices; the user's own rules appear once they have any.
+  def zakah_madhab_items(setting)
+    items = Zakah::Madhab.keys.map do |key|
+      label = key == ZakahSetting.column_defaults.fetch("madhab") ? t("zakah.madhabs.default_option", name: zakah_madhab_name(key)) : zakah_madhab_name(key)
+      { value: key, label: label }
+    end
+    if setting.custom_rules.present? || setting.madhab == Zakah::Madhab::CUSTOM
+      items << { value: Zakah::Madhab::CUSTOM, label: zakah_custom_madhab_name(setting) }
+    end
+    items
+  end
+
+  # One line under a card when the rules followed differ from the default
+  # madhab's on a rule (worn_jewelry, debt_method or hawl_break): what the rule
+  # is, whose view it is, and its sources.
+  def zakah_rule_note(rules, rule)
+    ruling = rules.public_send(rule)
+    return if ruling.value == Zakah::Madhab.for(ZakahSetting.column_defaults.fetch("madhab")).public_send(rule).value
+
+    view = (rules.custom? ? rules.holders(rule) : [ rules.key ]).map { |key| zakah_madhab_name(key) }.to_sentence
+    who = t(rules.custom? ? "zakah.rule_notes.your_choice" : "zakah.rule_notes.madhab_view", view: view)
+    render "zakah/rule_note", who: who, rule: t("zakah.rule_notes.#{rule}.#{ruling.value}"), sources: ruling.sources
+  end
+
+  # An option of the custom rules form, naming the madhabs that hold it.
+  def zakah_custom_option_label(rule, option)
+    holders = Zakah::Madhabs::Custom::OPTIONS.fetch(rule).fetch(option).map { |key| zakah_madhab_name(key) }.to_sentence
+    t("zakah.custom_madhabs.edit.option", option: t("zakah.custom_madhabs.edit.options.#{rule}.#{option}"), holders: holders)
+  end
+
+  # What "Start from" fills in for each madhab.
+  def zakah_custom_presets = Zakah::Madhab.keys.index_with { |key| Zakah::Madhabs::Custom.choices_of(key) }
+
   # Debts are ticked in the accounts form, not the debts form.
   def zakah_select_debts_note
     link = render(DS::Link.new(text: t("zakah.debts.accounts_link"), href: edit_zakah_accounts_path, variant: :default, frame: :modal))

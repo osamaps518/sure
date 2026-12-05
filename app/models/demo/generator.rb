@@ -458,7 +458,7 @@ class Demo::Generator
 
       # Just past one Hijri year (about 354 days), so the demo hawl is complete.
       ZakahSetting.find_or_create_by!(user: user) do |setting|
-        setting.madhab = "islamweb"
+        setting.madhab = "maliki"
         setting.hawl_start_on = Date.current - 360
         setting.hawl_confirmed_at = Time.current
       end
