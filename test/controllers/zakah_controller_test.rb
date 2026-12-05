@@ -549,6 +549,11 @@ class ZakahControllerTest < ActionDispatch::IntegrationTest
     assert_select "[data-zakah-valued-on]", text: "Hawl completed and valued on 06-16-2026 (1 Muharram 1448 AH).", count: 1
     assert_select "[data-zakah-rate]", text: I18n.t("zakah.result.rate_of_net", rate: "2.5%")
     assert_select "p", text: I18n.t("zakah.summary.first_year_only"), count: 0
+    assert_select "[data-zakah-summary=due] [data-zakah-explanation=due]" do
+      assert_select "[data-zakah-explanation-row=net] dd", text: "$20,000.00"
+      assert_select "[data-zakah-explanation-row=due] dd", text: "$20,000.00 × 2.5% = $500.00"
+      assert_select "p", text: /06-16-2026 \(1 Muharram 1448 AH\)/
+    end
   end
 
   test "a pending hawl values today and says when the hawl completes" do

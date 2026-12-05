@@ -9,8 +9,8 @@
     <%= render "zakah/madhab_picker", setting: @setting %>
   </header>
 
-  <%= render "zakah/summary", result: @result, net: @net.net.amount, nisab: @nisab, hawl: @hawl, rules: @rules,
-                              today: @today, gap_groups: gap_groups, preparing_prices: @prices.importing %>
+  <%= render "zakah/summary", result: @result, breakdown: @breakdown, net_figures: @net, net: @net.net.amount, nisab: @nisab,
+                              hawl: @hawl, rules: @rules, today: @today, gap_groups: gap_groups, preparing_prices: @prices.importing %>
 
   <ol class="space-y-4">
     <% steps = {
