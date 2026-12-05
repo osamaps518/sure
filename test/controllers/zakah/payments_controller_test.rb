@@ -13,7 +13,7 @@ class Zakah::PaymentsControllerTest < ActionDispatch::IntegrationTest
     ensure_tailwind_build
   end
 
-  test "the page keeps the completed year due, and marking paid then undoing keeps the hawl dates" do
+  test "the page rolls the hawl over, and marking paid then undoing keeps the hawl dates" do
     seed_anniversary_example(@user)
     setting = @user.create_zakah_setting!
     assert setting.confirm_hawl_start(HAWL_START_ON)
@@ -25,6 +25,7 @@ class Zakah::PaymentsControllerTest < ActionDispatch::IntegrationTest
     assert_response :success
     year = @user.zakah_years.sole
     assert_select "##{dom_id(year)}[data-zakah-year=due]", text: /\$500\.00/
+    assert_select "[data-zakah-summary=due] span", text: I18n.t("zakah.history.status.due")
     assert_select "[data-zakah-summary=due] [data-zakah-headline]", text: "$500.00"
 
     post zakah_year_payment_path(year)
@@ -33,6 +34,7 @@ class Zakah::PaymentsControllerTest < ActionDispatch::IntegrationTest
 
     get zakah_path
     assert_select "##{dom_id(year)}[data-zakah-year=paid]"
+    assert_select "[data-zakah-summary=due] span", text: I18n.t("zakah.history.status.paid")
     assert_select "[data-zakah-summary=due] [data-zakah-headline]", text: "$500.00"
 
     delete zakah_year_payment_path(year)
@@ -40,7 +42,7 @@ class Zakah::PaymentsControllerTest < ActionDispatch::IntegrationTest
     assert_not year.reload.paid?
     assert_equal HAWL_START_ON, setting.reload.hawl_start_on
     assert_equal confirmed_at, setting.hawl_confirmed_at
-    assert_equal HAWL_START_ON, Zakah::Hawl.new(@user).saved_start_on
+    assert_equal HAWL_ANNIVERSARY_ON, Zakah::Hawl.new(@user).saved_start_on
   end
 
   test "a year with no known amount can't be marked paid" do

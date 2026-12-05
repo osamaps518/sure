@@ -27,6 +27,23 @@ class Zakah::SummaryViewTest < ActionView::TestCase
     assert_select "a[href^='#zakah-step-']", count: 0
   end
 
+  test "a saved year keeps the due layout with its payment tag while the ring follows the next hawl" do
+    @today = @anniversary + 10
+    next_hawl = Zakah::Hawl::Status.new(found_start_on: nil, confirmed_start_on: @anniversary, anniversary_on: @anniversary + 354,
+                                        complete: false, gaps: [])
+    year = ZakahYear.new(anniversary_on: @anniversary, due_amount: 250, currency: "USD", paid_at: Time.current)
+    render_summary(status: :due, due: usd(250), confirmed_start_on: @start, anniversary_on: @anniversary, complete: true,
+                   progress_hawl: next_hawl, year: year)
+
+    assert_select "[data-zakah-summary=due]" do
+      assert_select "span", text: I18n.t("zakah.history.status.paid")
+      assert_select "span", text: I18n.t("zakah.summary.status.due"), count: 0
+      assert_select "[data-zakah-headline] .privacy-sensitive", text: "$250.00"
+      assert_select "[data-zakah-valued-on]", text: I18n.t("zakah.summary.completed_and_valued_on", date: I18n.l(@anniversary))
+      assert_select "[role=progressbar][aria-valuenow='2'][aria-label='10 of 354 days elapsed']"
+    end
+  end
+
   test "pending uses today's valuation and the confirmed year's actual duration" do
     @today = @anniversary - 1
     render_summary(status: :hawl_pending, confirmed_start_on: @start, anniversary_on: @anniversary)
@@ -223,7 +240,7 @@ class Zakah::SummaryViewTest < ActionView::TestCase
     end
 
     def render_summary(status:, total: usd(10_000), debt: nil, surplus: usd(0), threshold: usd(595), due: nil, owned: {},
-                       preparing_prices: false, **hawl_attributes)
+                       preparing_prices: false, progress_hawl: nil, year: nil, **hawl_attributes)
       hawl = Zakah::Hawl::Status.new(**{ found_start_on: nil, confirmed_start_on: nil, anniversary_on: nil,
                                        complete: false, gaps: [] }.merge(hawl_attributes))
       nisab = Zakah::Nisab::Value.new(threshold: threshold, basis: threshold && :silver, gold: nil, silver: threshold,
@@ -240,7 +257,7 @@ class Zakah::SummaryViewTest < ActionView::TestCase
       render partial: "zakah/summary", locals: { result: result, rules: rules, breakdown: breakdown, net_figures: net_figures,
                                                 net: net_figures.net.amount,
                                                 nisab: nisab, hawl: hawl, today: @today, gap_groups: gap_groups,
-                                                preparing_prices: preparing_prices }
+                                                preparing_prices: preparing_prices, progress_hawl: progress_hawl || hawl, year: year }
     end
 
     def valued_on(date) = I18n.t("zakah.result.valued_on", date: I18n.l(date))

@@ -40,26 +40,25 @@ class Zakah::Hawl
 
   attr_reader :user
 
-  def initialize(user, net_wealth: nil)
+  # saved_before: walk as if only the years saved before this date existed,
+  # so the latest saved year can be valued again on its anniversary.
+  def initialize(user, net_wealth: nil, saved_before: nil)
     @user = user
     @net_wealth = net_wealth
+    @saved_before = saved_before
   end
 
-  # The start of the latest completed year: the confirmed start, or a saved
-  # year's anniversary once the year after it has completed too. A completed
-  # year stays the one valued until the next one completes. Saved years never
-  # change the user's own date, so payments never move it.
-  def saved_start_on(today = Date.current)
+  # The confirmed start, or the anniversary of the last saved year once a hawl
+  # has rolled over. Saved years anchor the next cycle without changing the
+  # user's own date, so payments never move it.
+  def saved_start_on
     return if setting.hawl_confirmed_at.blank?
 
-    start_on = setting.hawl_start_on
-    saved_anniversaries
-      .select { |on| on > start_on && complete?(today, calendar.anniversary(on, missing_day: rules.fetch(:missing_day))) }
-      .max || start_on
+    [ setting.hawl_start_on, last_year_on ].compact.max
   end
 
-  def saved_anniversary_on(today = Date.current)
-    start_on = saved_start_on(today)
+  def saved_anniversary_on
+    start_on = saved_start_on
     calendar.anniversary(start_on, missing_day: rules.fetch(:missing_day)) if start_on
   end
 
@@ -69,8 +68,8 @@ class Zakah::Hawl
     raise ArgumentError, "unknown break_below_nisab: #{break_rule.inspect}" unless BREAK_RULES.include?(break_rule)
 
     first = Zakah::PriceHistory.recent_start(today)
-    start_on = saved_start_on(today)
-    anniversary_on = saved_anniversary_on(today)
+    start_on = saved_start_on
+    anniversary_on = saved_anniversary_on
     if start_on && start_on < first
       last_needed = anniversary_on ? [ anniversary_on, today ].min : start_on
       earlier = start_on..[ last_needed, first - 1 ].min
@@ -92,7 +91,13 @@ class Zakah::Hawl
   private
     def setting = @setting ||= user.zakah_setting_or_default
 
-    def saved_anniversaries = @saved_anniversaries ||= user.zakah_years.pluck(:anniversary_on)
+    def last_year_on
+      return @last_year_on if defined?(@last_year_on)
+
+      years = user.zakah_years
+      years = years.where(anniversary_on: ...@saved_before) if @saved_before
+      @last_year_on = years.maximum(:anniversary_on)
+    end
 
     def net_wealth = @net_wealth ||= Zakah::NetWealth.new(user)
 
