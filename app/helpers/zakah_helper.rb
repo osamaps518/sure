@@ -93,6 +93,23 @@ module ZakahHelper
 
   def zakah_treatment_label(treatment) = t("zakah.treatments.#{treatment || :unknown}")
 
+  # Step 2's sections: the lines zakatable_total adds up, grouped by asset
+  # ruling in the madhab's order. A subtotal is nil while a value is unknown.
+  def zakah_total_sections(breakdown, rules)
+    groups = breakdown.total_lines.group_by(&:ruling_key)
+    rules.assets.keys.filter_map do |key|
+      lines = groups[key] or next
+      values = lines.map(&:value)
+      { key: key, lines: lines, subtotal: (values.reduce(:+) if values.all?) }
+    end
+  end
+
+  # The kind the user gives an account, or the type that decides its ruling.
+  def zakah_ruling_key_label(key)
+    kinds = ZakahAccountSetting::ASSET_KINDS.values.flatten
+    kinds.include?(key.to_s) ? t("zakah.asset_kinds.#{key}") : t("zakah.total.sections.#{key}")
+  end
+
   def zakah_asset_kind_options(account)
     Zakah::Classification.kind_choices(account).map { |kind| [ t("zakah.asset_kinds.#{kind}"), kind ] }
   end
@@ -120,18 +137,6 @@ module ZakahHelper
 
   def zakah_custom_madhab_name(setting) = setting.custom_madhab_name || t("zakah.madhabs.default_custom_name")
 
-  # The picker's choices; the user's own rules appear once they have any.
-  def zakah_madhab_items(setting)
-    items = Zakah::Madhab.keys.map do |key|
-      label = key == ZakahSetting.column_defaults.fetch("madhab") ? t("zakah.madhabs.default_option", name: zakah_madhab_name(key)) : zakah_madhab_name(key)
-      { value: key, label: label }
-    end
-    if setting.custom_rules.present? || setting.madhab == Zakah::Madhab::CUSTOM
-      items << { value: Zakah::Madhab::CUSTOM, label: zakah_custom_madhab_name(setting) }
-    end
-    items
-  end
-
   # One line under a card when the rules followed differ from the default
   # madhab's on a rule (worn_jewelry, debt_method or hawl_break): what the rule
   # is, whose view it is, and its sources.
@@ -152,6 +157,8 @@ module ZakahHelper
 
   # What "Start from" fills in for each madhab.
   def zakah_custom_presets = Zakah::Madhab.keys.index_with { |key| Zakah::Madhabs::Custom.choices_of(key) }
+
+  def zakah_rate(rules) = number_to_percentage(rules.rate.value * 100, precision: 2, strip_insignificant_zeros: true)
 
   # Debts are ticked in the accounts form, not the debts form.
   def zakah_select_debts_note

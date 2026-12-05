@@ -6,16 +6,17 @@
       <h1 class="text-2xl font-semibold text-primary"><%= t(".title") %></h1>
       <%= render DS::Pill.new(label: t("shared.preview"), size: :md) %>
     </div>
-    <%= render "zakah/madhab_picker", setting: @report.setting %>
+    <%= render DS::Link.new(text: t("zakah.madhabs.edit_custom"), href: edit_zakah_custom_madhab_path, variant: :secondary, frame: :modal) %>
   </header>
 
-  <%= render "zakah/summary", result: @report.result, net: @report.net.net.amount, nisab: @report.nisab, hawl: @report.hawl, rules: @report.rules,
-                              today: @report.today, gap_groups: gap_groups, preparing_prices: @report.prices.importing %>
+  <%= render "zakah/summary", result: @report.result, breakdown: @report.breakdown, net_figures: @report.net, net: @report.net.net.amount,
+                              nisab: @report.nisab, hawl: @report.hawl, rules: @report.rules, today: @report.today, gap_groups: gap_groups,
+                              preparing_prices: @report.prices.importing %>
 
   <ol class="space-y-4">
     <% steps = {
          assets: { breakdown: @report.breakdown, rules: @report.rules },
-         total: { breakdown: @report.breakdown },
+         total: { breakdown: @report.breakdown, rules: @report.rules },
          debts: { breakdown: @report.breakdown, net: @report.net, rules: @report.rules },
          nisab: { nisab: @report.nisab, rules: @report.rules, prices: @report.prices },
          hawl: { hawl: @report.hawl, history: @report.hawl_history, rules: @report.rules }

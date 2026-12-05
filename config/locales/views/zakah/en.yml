@@ -100,9 +100,7 @@ en:
       warning: Review
     madhabs:
       default_custom_name: My rules
-      default_option: "%{name} (default)"
-      edit_custom: Edit my rules
-      label: Madhab
+      edit_custom: Choose my madhab
       names:
         hanafi: Hanafi
         hanbali: Hanbali
@@ -159,6 +157,17 @@ en:
       unknown: "—"
       wealth_at_nisab: Net zakatable wealth reaches nisab
       wealth_below_nisab: Net zakatable wealth is below nisab
+    summary_explanation:
+      below: On %{date}, your net zakatable wealth was below the nisab, so no zakah is due.
+      deducted: Minus debts deducted
+      formula: "%{net} × %{rate} = %{due}"
+      minus: "−%{amount}"
+      nisab: Nisab (%{metal})
+      reached: On %{date}, the hawl anniversary, your net zakatable wealth reached the nisab, so zakah is due on all of it.
+      title:
+        below_nisab: Why no zakah is due
+        due: How this amount was calculated
+      total: Total zakatable wealth
     step:
       incomplete: "Incomplete:"
       see_step: See step %{number}
