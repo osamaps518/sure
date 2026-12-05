@@ -206,34 +206,46 @@ class ZakahControllerTest < ActionDispatch::IntegrationTest
 
   test "a completed hawl values wealth and nisab on its anniversary" do
     set_preferences("preview_features_enabled" => true, "zakah_enabled" => true)
-    anniversary = 10.days.ago.to_date
-    Zakah::Hawl.any_instance.stubs(:status).returns(hawl_status(complete: true, anniversary_on: anniversary))
-    Zakah::NetWealth.any_instance.stubs(:on).returns(breakdown(0)) # the hawl start date
-    Zakah::NetWealth.any_instance.expects(:on).with(anniversary).returns(breakdown(10_000))
-    Zakah::Nisab.any_instance.expects(:on).with(anniversary).returns(nisab(5_000))
+    today = Date.new(2026, 6, 17)
+    travel_to @user.family.resolved_time_zone.local(2026, 6, 17, 12)
+    anniversary = Date.new(2026, 6, 16)
+    seed_confirmed_year(today)
 
     get zakah_path
 
     assert_response :success
-    assert_select "[data-zakah-step=result]", text: /\$250\.00/
+    assert_select "[data-zakah-step=result]", text: /\$500\.00/
     assert_select "[data-zakah-step=result]",
                   text: /#{Regexp.escape(I18n.t("zakah.result.valued_on", date: I18n.l(anniversary, format: :long)))}/
   end
 
   test "a pending hawl values today and says when the hawl completes" do
     set_preferences("preview_features_enabled" => true, "zakah_enabled" => true)
-    anniversary = 20.days.from_now.to_date
-    Zakah::Hawl.any_instance.stubs(:status).returns(hawl_status(complete: false, anniversary_on: anniversary))
-    Zakah::NetWealth.any_instance.stubs(:on).returns(breakdown(0)) # the hawl start date
-    Zakah::NetWealth.any_instance.expects(:on).with(Date.current).returns(breakdown(10_000))
-    Zakah::Nisab.any_instance.expects(:on).with(Date.current).returns(nisab(5_000))
+    today = Date.new(2026, 6, 15)
+    travel_to @user.family.resolved_time_zone.local(2026, 6, 15, 12)
+    anniversary = Date.new(2026, 6, 16)
+    seed_confirmed_year(today)
 
     get zakah_path
 
     assert_response :success
+    assert_select "[data-zakah-step=total]", text: /\$10,000\.00/
     assert_select "[data-zakah-step=result]",
                   text: /#{Regexp.escape(I18n.t("zakah.result.hawl_pending", date: I18n.l(anniversary, format: :long)))}/
     assert_select "[data-zakah-step=result]", text: /\$/, count: 0
+  end
+
+  test "a completed hawl before the recent window still uses historical valuation" do
+    set_preferences("preview_features_enabled" => true, "zakah_enabled" => true)
+    travel_to @user.family.resolved_time_zone.local(2028, 6, 17, 12)
+    sign_in @user
+    seed_confirmed_year(Date.new(2026, 6, 17))
+
+    get zakah_path
+
+    assert_response :success
+    assert_select "[data-zakah-step=result]", text: /\$500\.00/
+    assert_select "[data-zakah-step=result]", text: /June 16, 2026/
   end
 
   test "step 5 warns when the start date is before an account's history" do
@@ -241,11 +253,8 @@ class ZakahControllerTest < ActionDispatch::IntegrationTest
     start_on = Date.current - 100
     @user.create_zakah_setting!.confirm_hawl_start(start_on)
     account = accounts(:depository)
-    line = Zakah::NetWealth::Line.new(account: account, value: nil, ruling_key: nil, treatment: nil, debt_offset: nil,
-                                      history_starts_on: start_on + 30,
-                                      gaps: [ Zakah::Gap.new(reason: :before_history, subject: account, on: start_on) ])
-    Zakah::NetWealth.any_instance.stubs(:on).returns(breakdown(0))
-    Zakah::NetWealth.any_instance.stubs(:on).with(start_on).returns(breakdown(0).with(lines: [ line ]))
+    ZakahAccountSetting.create!(user: @user, account: account, included: true)
+    create_balance(account: account, date: start_on + 30, balance: 1000)
 
     get zakah_path
 
@@ -265,10 +274,12 @@ class ZakahControllerTest < ActionDispatch::IntegrationTest
     count_carry_forward = ->(*, payload) do
       carry_forward_queries += 1 if payload[:sql].match?(/JOIN LATERAL .*ORDER BY "balances"\."date" DESC/m)
     end
-    ActiveSupport::Notifications.subscribed(count_carry_forward, "sql.active_record") { get zakah_path }
+    ActiveRecord::Base.uncached do
+      ActiveSupport::Notifications.subscribed(count_carry_forward, "sql.active_record") { get zakah_path }
+    end
 
     assert_response :success
-    assert_equal 2, carry_forward_queries
+    assert_equal 1, carry_forward_queries
     assert_select "[data-zakah-hawl=history]", count: 0
     assert_select "[data-zakah-step=hawl] li", text: I18n.t("zakah.gaps.no_balance_history", account: account.name)
     assert_select "[data-zakah-hawl=enter_yourself]", text: I18n.t("zakah.hawl.history.enter_yourself")
@@ -278,7 +289,8 @@ class ZakahControllerTest < ActionDispatch::IntegrationTest
     set_preferences("preview_features_enabled" => true, "zakah_enabled" => true)
     today = Date.current
     @user.create_zakah_setting!.confirm_hawl_start(today)
-    Zakah::NetWealth.any_instance.expects(:on).with(today).once.returns(breakdown(0))
+    Zakah::NetWealth.any_instance.expects(:on).never
+    Zakah::Nisab.any_instance.expects(:on).never
 
     get zakah_path
 
@@ -331,21 +343,20 @@ class ZakahControllerTest < ActionDispatch::IntegrationTest
       @user.update!(preferences: (@user.preferences || {}).merge(prefs))
     end
 
-    def hawl_status(complete:, anniversary_on:)
-      Zakah::Hawl::Status.new(found_start_on: anniversary_on - 354, confirmed_start_on: anniversary_on - 354,
-                              anniversary_on: anniversary_on, complete: complete, gaps: [])
-    end
-
-    def breakdown(zakatable_total)
-      zero = Money.new(0, "USD")
-      Zakah::NetWealth::Breakdown.new(lines: [], zakatable_total: Money.new(zakatable_total, "USD"),
-                                      eligible_debt: zero, surplus_assets: zero,
-                                      earned_interest: zero, interest_owed: zero, gaps: [])
-    end
-
-    def nisab(threshold)
-      Zakah::Nisab::Value.new(threshold: Money.new(threshold, "USD"), basis: :silver,
-                              gold: Money.new(threshold * 2, "USD"), silver: Money.new(threshold, "USD"),
-                              gold_quote_on: Date.current, silver_quote_on: Date.current, gaps: [])
+    def seed_confirmed_year(through)
+      start_on = Date.new(2025, 6, 26)
+      anniversary = Date.new(2026, 6, 16)
+      account = accounts(:depository)
+      ZakahAccountSetting.create!(user: @user, account: account, included: true)
+      { start_on - 1 => 400, start_on => 10_000, anniversary => 20_000, anniversary + 1 => 30_000 }.each do |date, balance|
+        create_balance(account: account, date: date, balance: balance)
+      end
+      quotes = (anniversary + 1 - 1.year).step(through, 6).flat_map do |date|
+        { "XAU" => 100, "XAG" => 1 }.map do |code, per_gram|
+          { from_currency: code, to_currency: "USD", date: date, rate: Zakah::MetalPrice::TROY_OUNCE_GRAMS * per_gram }
+        end
+      end
+      ExchangeRate.insert_all!(quotes)
+      assert @user.create_zakah_setting!.confirm_hawl_start(start_on)
     end
 end

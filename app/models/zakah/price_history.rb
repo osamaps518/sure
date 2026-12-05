@@ -8,6 +8,8 @@ class Zakah::PriceHistory
 
   attr_reader :user, :today
 
+  def self.recent_start(today) = today - 1.year
+
   def initialize(net_wealth, today:, valued_on: today, hawl_start_on: nil)
     @net_wealth = net_wealth
     @user = net_wealth.user
@@ -33,23 +35,31 @@ class Zakah::PriceHistory
 
     def currency = family.primary_currency_code
 
-    def recent_start = today - 1.year
+    def recent_start = @recent_start ||= self.class.recent_start(today)
 
     def rate_dates
       @rate_dates ||= Hash.new { |pairs, pair| pairs[pair] = Set.new }.tap do |dates|
         Zakah::MetalPrice::METALS.each_value do |code|
-          dates[[ code, currency ]].merge([ recent_start, @valued_on, today ]) if code != currency
+          next if code == currency
+
+          dates[[ code, currency ]].merge(recent_start..today)
+          dates[[ code, currency ]] << @valued_on if @valued_on < recent_start
         end
 
+        merge_rate_dates(dates, @net_wealth.rate_windows_between(recent_start, today))
         [ @valued_on, @hawl_start_on ].compact.uniq.each do |date|
-          @net_wealth.rate_windows_on(date).each do |pair, ranges|
-            ranges.each { |range| dates[pair].merge(range) }
-          end
+          merge_rate_dates(dates, @net_wealth.rate_windows_on(date)) if date < recent_start
         end
       end
     end
 
-    # Keep a year for the future hawl walk. Older dates only need their
+    def merge_rate_dates(dates, windows)
+      windows.each do |pair, ranges|
+        ranges.each { |range| dates[pair].merge(range) }
+      end
+    end
+
+    # Keep a year for the hawl walk. Older import targets only need their
     # own quote lookback, even when the saved start is decades ago.
     def windows
       @windows ||= rate_dates.flat_map do |pair, dates|

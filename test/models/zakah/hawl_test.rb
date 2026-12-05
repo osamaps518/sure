@@ -58,11 +58,23 @@ class Zakah::HawlTest < ActiveSupport::TestCase
   end
 
   test "a start date outside the calendar is a gap, not an error" do
-    confirm Date.new(1900, 1, 1)
+    start_on = Date.new(1900, 1, 1)
+    confirm start_on
+    first = Date.current - 1.year
+    reader = Zakah::NetWealth.new(@user)
+    actual_between = reader.method(:between)
+    calls = []
+    reader.define_singleton_method(:between) do |from, to, **options|
+      calls << [ from, to, options.fetch(:earlier) ]
+      actual_between.call(from, to, **options)
+    end
+    @hawl = Zakah::Hawl.new(@user, net_wealth: reader)
 
     status = @hawl.status(Date.current)
 
-    assert_equal Date.new(1900, 1, 1), status.confirmed_start_on
+    assert_equal [ [ first, Date.current, start_on..start_on ] ], calls
+    assert_instance_of Zakah::NetWealth::Breakdown, status.start_breakdown
+    assert_equal start_on, status.confirmed_start_on
     assert_nil status.confirmed_start_hijri
     assert_nil status.anniversary_on
     assert_not status.complete

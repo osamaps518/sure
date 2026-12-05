@@ -22,7 +22,7 @@ class Zakah::PriceHistoryTest < ActiveSupport::TestCase
     ZakahAccountSetting.create!(user: @user, account: account, included: true)
     create_balance(account: account, date: start_on, balance: 500)
     create_balance(account: account, date: @today, balance: 500)
-    rate("EUR", @today)
+    cover_pair("EUR", from: @recent_start)
 
     assert_imports([ recent_import("XAU"), recent_import("XAG"), [ "EUR", @currency, start_on - @lookback, start_on ] ]) do
       assert history(hawl_start_on: start_on).import_if_missing
@@ -63,7 +63,7 @@ class Zakah::PriceHistoryTest < ActiveSupport::TestCase
     Holding.create!(account: account, security: Security.cash_for(account, currency: "GBP"), date: row_date,
                     qty: 100, price: 1, amount: 100, currency: "GBP")
     cover_metals
-    rate("EUR", @today)
+    cover_pair("EUR", from: row_date)
     rate("GBP", row_date)
 
     subject = history
@@ -71,8 +71,8 @@ class Zakah::PriceHistoryTest < ActiveSupport::TestCase
 
     ExchangeRate.create!(from_currency: "GBP", to_currency: "EUR", date: row_date, rate: 2)
     assert subject.missing?
-    rate("GBP", @today)
-    assert_not subject.missing?
+    cover_pair("GBP", from: row_date, except: [ row_date ])
+    assert_not history.missing?
   end
 
   test "no rates at all is missing, and the page queues one import" do
@@ -87,45 +87,65 @@ class Zakah::PriceHistoryTest < ActiveSupport::TestCase
     assert_no_enqueued_jobs { assert history.import_if_missing }
   end
 
-  test "rates near both ends of the range for every pair are not missing" do
-    subject = history
-    %w[XAU XAG].each do |code|
-      rate(code, @recent_start)
-      rate(code, @today - @lookback)
-    end
-
-    assert_not subject.missing?
-    assert_no_enqueued_jobs { assert_not subject.import_if_missing }
-  end
-
-  test "a pair that stops too early, or starts too late, is missing" do
-    subject = history
-    rate("XAU", @recent_start - @lookback)
-    rate("XAU", @today)
-    rate("XAG", @recent_start - @lookback)
-    rate("XAG", @today - @lookback - 1)
-
-    assert subject.missing?
-
-    rate("XAG", @today)
-    assert_not subject.missing?
-
-    ExchangeRate.where(from_currency: "XAU", date: @recent_start - @lookback).delete_all
-    rate("XAU", @recent_start + 1)
-    assert subject.missing?
-  end
-
-  test "rates at both ends do not cover a gap on the anniversary" do
-    valued_on = @today - 40
-    subject = history(valued_on: valued_on)
+  test "quotes every sixth day cover the entire recent year" do
     cover_metals
-    rate("XAU", valued_on - @lookback)
-    rate("XAG", valued_on - @lookback - 1)
-    rate("XAG", valued_on + 1)
 
-    assert_imports([ recent_import("XAG") ]) { assert subject.import_if_missing }
-    rate("XAG", valued_on - @lookback)
-    assert_not subject.missing?
+    assert_not history.missing?
+    assert_no_enqueued_jobs { assert_not history.import_if_missing }
+  end
+
+  test "an interior silver gap triggers only a silver import" do
+    omitted = @recent_start + 60
+    cover_pair("XAU", from: @recent_start)
+    cover_pair("XAG", from: @recent_start, except: [ omitted ])
+
+    assert_imports([ recent_import("XAG") ]) { assert history.import_if_missing }
+    rate("XAG", omitted)
+    assert_not history.missing?
+  end
+
+  test "foreign cash only needs rates from its first balance, including the middle of that period" do
+    account = accounts(:depository)
+    account.update_columns(currency: "EUR")
+    ZakahAccountSetting.create!(user: @user, account: account, included: true)
+    first_row = @recent_start + 180
+    create_balance(account: account, date: first_row, balance: 500)
+    omitted = first_row + 30
+    cover_metals
+    cover_pair("EUR", from: first_row, except: [ omitted ])
+
+    assert_imports([ recent_import("EUR") ]) { assert history.import_if_missing }
+    rate("EUR", omitted)
+    assert_not history.missing?
+  end
+
+  test "the first recent day needs a usable prior quote" do
+    cover_pair("XAG", from: @recent_start)
+    cover_pair("XAU", from: @recent_start + 1)
+
+    assert history.missing?
+    rate("XAU", @recent_start - @lookback)
+    assert_not history.missing?
+  end
+
+  test "the last recent day needs a usable prior quote" do
+    cover_pair("XAU", from: @recent_start)
+    (@recent_start..(@today - @lookback - 1)).each { |day| rate("XAG", day) }
+
+    assert history.missing?
+    rate("XAG", @today)
+    assert_not history.missing?
+  end
+
+  test "a gap on an anniversary inside the recent year is missing" do
+    valued_on = @today - 40
+    hole = (valued_on - @lookback)..valued_on
+    cover_pair("XAU", from: @recent_start)
+    (@recent_start..@today).each { |day| rate("XAG", day) unless hole.cover?(day) }
+
+    assert_imports([ recent_import("XAG") ]) { assert history(valued_on: valued_on).import_if_missing }
+    rate("XAG", hole.begin)
+    assert_not history(valued_on: valued_on).missing?
   end
 
   test "an anniversary earlier than the recent window gets its own metal quotes" do
@@ -143,12 +163,15 @@ class Zakah::PriceHistoryTest < ActiveSupport::TestCase
       ZakahAccountSetting.create!(user: user, account: account, included: true)
       create_balance(account: account, date: @today, balance: 500)
     end
+    investment = accounts(:investment)
+    investment.holdings.where(date: @today).delete_all
+    Holding.create!(account: investment, security: securities(:aapl), date: @today,
+                    qty: 1, price: 100, amount: 100, currency: "USD")
     cover_metals
 
     assert_imports([ recent_import("EUR") ]) { assert history.import_if_missing }
     member_history = history(user: member)
     assert_not member_history.importing?
-    # The investment fixture's USD holdings also need USD into the account's GBP.
     assert_imports([ recent_import("GBP"), recent_import("USD", "GBP") ]) { assert member_history.import_if_missing }
     assert member_history.importing?
   end
@@ -183,11 +206,12 @@ class Zakah::PriceHistoryTest < ActiveSupport::TestCase
 
     def recent_import(from, to = @currency) = [ from, to, @recent_start - @lookback, @today ]
 
+    def cover_pair(code, from:, except: [])
+      from.step(@today, @lookback + 1) { |day| rate(code, day) unless except.include?(day) }
+    end
+
     def cover_metals
-      %w[XAU XAG].each do |code|
-        rate(code, @recent_start)
-        rate(code, @today)
-      end
+      %w[XAU XAG].each { |code| cover_pair(code, from: @recent_start) }
     end
 
     def assert_imports(expected, &block)
