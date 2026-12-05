@@ -55,6 +55,9 @@ class ZakahControllerTest < ActionDispatch::IntegrationTest
     assert_equal %w[assets nisab hawl], css_select("details[data-zakah-step][open]").map { |step| step["data-zakah-step"] }
     assert_select "ol > li:last-child > [data-zakah-step=result] p", text: I18n.t("zakah.estimate_incomplete")
     assert_select "[data-zakah-step=assets] li p", text: I18n.t("zakah.gaps.no_accounts_chosen")
+    assert_select "[data-zakah-step=assets] [data-zakah-gaps] a", count: 0
+    assert_select "[data-zakah-step=assets] a[href=?][data-turbo-frame=modal]", edit_zakah_accounts_path,
+                  text: I18n.t("zakah.assets.open_form"), count: 1
     assert_select "[data-zakah-step=hawl] li p", text: /Your wealth could not be compared with nisab on /
     assert_select "[data-zakah-step=nisab] li p", text: "Silver price unavailable for this date."
     assert_select "[data-zakah-step=hawl] [data-zakah-hawl]", count: 0
@@ -203,8 +206,10 @@ class ZakahControllerTest < ActionDispatch::IntegrationTest
     assert_select "[data-zakah-gaps] li p", text: message, count: 1
     assert_select "[data-zakah-step=debts][open] [data-zakah-gaps]" do
       assert_select "p", text: message
-      assert_select "a[href=?][data-turbo-frame=modal]", edit_zakah_debts_path
+      assert_select "a", count: 0
     end
+    assert_select "[data-zakah-step=debts] a[href=?][data-turbo-frame=modal]", edit_zakah_debts_path,
+                  text: I18n.t("zakah.debts.open_form"), count: 1
   end
 
   test "step 3 lists an overdraft as money owed" do

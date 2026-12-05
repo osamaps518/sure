@@ -19,6 +19,11 @@ class ZakahHelperTest < ActionView::TestCase
     end
   end
 
+  test "the no-accounts and offset gaps have no action, since their steps end with the same form button" do
+    assert_nil zakah_gap_action(Zakah::Gap.new(reason: :no_accounts_chosen))
+    assert_nil zakah_gap_action(Zakah::Gap.new(reason: :missing_debt_offset, subject: accounts(:property)))
+  end
+
   test "a gap about an amount reads without an account" do
     gap = Zakah::Gap.new(reason: :missing_amount, subject: :eligible_debt)
 
