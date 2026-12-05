@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_04_120000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_05_120000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "pgcrypto"
@@ -3178,14 +3178,12 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_04_120000) do
     t.boolean "included", default: false, null: false
     t.string "asset_kind"
     t.string "debt_offset"
-    t.decimal "interest_amount", precision: 19, scale: 4
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
     t.index ["account_id"], name: "index_zakah_account_settings_on_account_id"
     t.index ["user_id", "account_id"], name: "index_zakah_account_settings_on_user_id_and_account_id", unique: true
     t.check_constraint "asset_kind::text = ANY (ARRAY['trading'::character varying, 'long_term_fixed'::character varying, 'mutual_fund'::character varying, 'unknown'::character varying, 'for_resale'::character varying, 'not_for_resale'::character varying, 'savings_gold'::character varying, 'worn_jewelry'::character varying, 'other'::character varying]::text[])", name: "chk_zakah_account_settings_asset_kind"
     t.check_constraint "debt_offset::text = ANY (ARRAY['personal_need'::character varying, 'surplus'::character varying]::text[])", name: "chk_zakah_account_settings_debt_offset"
-    t.check_constraint "interest_amount >= 0::numeric AND interest_amount <> 'NaN'::numeric", name: "chk_zakah_account_settings_interest_amount"
   end
 
   create_table "zakah_settings", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|

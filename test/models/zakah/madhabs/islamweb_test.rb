@@ -17,7 +17,7 @@ class Zakah::Madhabs::IslamwebTest < ActiveSupport::TestCase
       { depository: :full_balance, savings_gold: :pure_gold_weight, trading: :market_value,
         long_term_fixed: :cash_only, mutual_fund: :market_value, for_resale: :market_value,
         not_for_resale: :exempt, vehicle: :exempt, worn_jewelry: :exempt,
-        special_occasion_jewelry: :review, pension: :review, crypto: :review },
+        pension: :review, crypto: :review },
       @islamweb.assets.transform_values(&:value)
     )
   end
@@ -40,7 +40,6 @@ class Zakah::Madhabs::IslamwebTest < ActiveSupport::TestCase
       "assets.not_for_resale" => [ "https://www.islamweb.net/en/fatwa/344731/" ],
       "assets.vehicle" => [ "https://www.islamweb.net/en/fatwa/87557/" ],
       "assets.worn_jewelry" => [ "https://www.islamweb.net/en/fatwa/516292/" ],
-      "assets.special_occasion_jewelry" => [ "https://www.islamweb.net/en/fatwa/89106/" ],
       "assets.pension" => [
         "https://www.islamweb.net/en/fatwa/381421/", "https://www.islamweb.net/en/fatwa/83679/",
         "https://www.islamweb.net/en/fatwa/338818/", "https://www.islamweb.net/en/fatwa/88934/"

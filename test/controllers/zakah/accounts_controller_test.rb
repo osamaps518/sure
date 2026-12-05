@@ -90,7 +90,7 @@ class Zakah::AccountsControllerTest < ActionDispatch::IntegrationTest
     row = ZakahAccountSetting.create!(user: @user, account: accounts(:credit_card), included: true)
 
     patch zakah_accounts_path, params: { accounts: {
-      accounts(:depository).id => { included: "1", asset_kind: "trading", debt_offset: "surplus", interest_amount: "5", user_id: users(:family_member).id },
+      accounts(:depository).id => { included: "1", asset_kind: "trading", debt_offset: "surplus", user_id: users(:family_member).id },
       accounts(:credit_card).id => { included: "0" } } }
 
     assert_redirected_to zakah_path
@@ -100,7 +100,6 @@ class Zakah::AccountsControllerTest < ActionDispatch::IntegrationTest
     assert_equal true, created.included
     assert_nil created.asset_kind
     assert_nil created.debt_offset
-    assert_nil created.interest_amount
     assert_equal false, row.reload.included
   end
 

@@ -12,8 +12,7 @@ class Zakah::Madhabs::Islamweb
   end
 
   # Keyed by a line's ruling_key. The value says how the asset counts, so the
-  # code valuing it reads the ruling instead of hard-coding it. Earned interest
-  # isn't zakah: the user takes it out of a balance (see earned_interest).
+  # code valuing it reads the ruling instead of hard-coding it.
   def assets
     {
       depository: ruling(:full_balance, "en/401332", "en/89755"),
@@ -25,9 +24,6 @@ class Zakah::Madhabs::Islamweb
       not_for_resale: ruling(:exempt, "en/344731"),
       vehicle: ruling(:exempt, "en/87557"),
       worn_jewelry: ruling(:exempt, "en/516292"),
-      # en/89106 makes jewelry worn only on special occasions zakatable,
-      # against en/516292, so it is left for review.
-      special_occasion_jewelry: ruling(:review, "en/89106"),
       pension: ruling(:review, "en/381421", "en/83679", "en/338818", "en/88934"),
       crypto: ruling(:review, "en/525448", "ar/441481")
     }

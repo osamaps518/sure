@@ -28,20 +28,6 @@ class ZakahAccountSettingTest < ActiveSupport::TestCase
     assert_no_difference([ "Account.count", "ZakahAccountSetting.count" ]) { setting.save }
   end
 
-  test "interest amount is a non-negative number or blank" do
-    [ nil, 0 ].each do |value|
-      assert ZakahAccountSetting.new(user: @admin, account: @depository, interest_amount: value).valid?
-    end
-
-    text = ZakahAccountSetting.new(user: @admin, account: @depository, interest_amount: "abc")
-    assert_not text.valid?
-    assert text.errors.of_kind?(:interest_amount, :not_a_number)
-
-    negative = ZakahAccountSetting.new(user: @admin, account: @depository, interest_amount: -1)
-    assert_not negative.valid?
-    assert negative.errors.of_kind?(:interest_amount, :greater_than_or_equal_to)
-  end
-
   test "rejects an asset kind that doesn't fit the account type" do
     property = ZakahAccountSetting.new(user: @admin, account: accounts(:property), asset_kind: "trading")
     assert_not property.valid?
