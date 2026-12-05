@@ -15,7 +15,7 @@
         <%= render DS::Pill.new(label: t("zakah.lines.warning"), tone: :warning, marker: false, title: gap_messages) %>
       <% end %>
     </div>
-    <%= zakah_ruling_hint(line.account, treatment: line.treatment) %>
+    <%= zakah_ruling_hint(line.account, line.treatment) %>
   <% end %>
   <% table.with_column(t("zakah.lines.value"), numeric: true, class: "privacy-sensitive") do |line| %>
     <%= zakah_amount(line.value) %>

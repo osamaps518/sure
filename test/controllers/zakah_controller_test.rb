@@ -232,7 +232,7 @@ class ZakahControllerTest < ActionDispatch::IntegrationTest
 
     assert_select "[data-zakah-step=assets]", text: /Checking Account/
     assert_select "[data-zakah-step=assets]", text: /\$5,000\.00/
-    assert_select "[data-zakah-step=assets] tbody tr span", text: I18n.t("zakah.lines.type_ruling")
+    assert_select "[data-zakah-step=assets] tbody tr span", text: I18n.t("zakah.lines.type_ruling"), count: 0
     assert_select "[data-zakah-step=total]", text: /\$5,000\.00/
     assert_select "[data-zakah-step=assets]", text: /#{Regexp.escape(I18n.t("zakah.assets.interest_note"))}/
   end

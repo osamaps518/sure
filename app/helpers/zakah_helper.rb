@@ -105,10 +105,10 @@ module ZakahHelper
     zakah_treatment_label(treatment) if treatment
   end
 
-  def zakah_ruling_hint(account, treatment: nil)
-    return if treatment == :overdrawn
-
-    hint = if Zakah::Classification.ruling_key(account, nil)
+  # A reason beside the ruling (treatment): a needs-review ruling comes from
+  # the account type, and an untyped investment may be a pension.
+  def zakah_ruling_hint(account, treatment)
+    hint = if treatment == :review && Zakah::Classification.ruling_key(account, nil)
       t("zakah.lines.type_ruling")
     elsif account.investment? && account.subtype.blank?
       t("zakah.lines.pension_hint")

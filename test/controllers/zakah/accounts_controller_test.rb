@@ -139,8 +139,14 @@ class Zakah::AccountsControllerTest < ActionDispatch::IntegrationTest
       assert_select "span", text: pension_hint
       assert_select "select[name=?]", "accounts[#{investment.id}][asset_kind]"
     end
-    assert_select "tbody tr", text: /#{Regexp.escape(accounts(:credit_card).name)}/ do
-      assert_select "span", text: type_hint, count: 0
+    %i[depository vehicle credit_card].each do |name|
+      assert_select "tbody tr", text: /#{Regexp.escape(accounts(name).name)}/ do
+        assert_select "span", text: type_hint, count: 0
+      end
+    end
+    assert_select "tbody tr", text: /#{Regexp.escape(accounts(:crypto).name)}/ do
+      assert_select "span", text: I18n.t("zakah.treatments.review")
+      assert_select "span", text: type_hint
     end
 
     investment.accountable.update!(subtype: "401k")
