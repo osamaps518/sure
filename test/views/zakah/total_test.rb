@@ -67,6 +67,6 @@ class Zakah::TotalViewTest < ActionView::TestCase
       breakdown = Zakah::NetWealth::Breakdown.new(lines: lines, zakatable_total: total, eligible_debt: usd(0), surplus_assets: usd(0),
                                                  earned_interest: nil, interest_owed: nil, gaps: [])
       render partial: "zakah/total",
-             locals: { breakdown: breakdown, rules: @rules, gap_groups: { total: { owned: [], inherited: [] } } }
+             locals: { breakdown: breakdown, rules: @rules, gap_groups: { total: { owned: [], blocking: [], inherited: [] } } }
     end
 end
