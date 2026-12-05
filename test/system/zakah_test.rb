@@ -1,6 +1,9 @@
 require "application_system_test_case"
+require_relative "../support/zakah_walk_test_helper"
 
 class ZakahTest < ApplicationSystemTestCase
+  include ZakahWalkTestHelper
+
   STEPS = %w[assets total debts nisab hawl result].freeze
 
   setup do
@@ -32,30 +35,58 @@ class ZakahTest < ApplicationSystemTestCase
     within("[data-zakah-step=result]") { assert_text I18n.t("zakah.estimate_incomplete") }
   end
 
-  # Hawl, NetWealth and Nisab are stubs that only return gaps, so these stand
-  # in for them (#8, #9); replace with real account data once they are built.
-  # The Capybara server runs in this process, so any_instance stubs reach it.
-  test "the result step shows the amount due, below nisab, or when the hawl completes" do
+  test "confirming a found hawl, editing the date, and seeing a reset from balance history" do
+    travel_to_family_day(@user, HAWL_TODAY)
+    @user.family.update!(date_format: "%d.%m.%Y")
+    account = seed_anniversary_example(@user)
     enable_zakah
     sign_in @user
-
-    anniversary = 10.days.ago.to_date
-    stub_interfaces(complete: true, anniversary_on: anniversary, net: 20_000, nisab: 5_950)
     visit zakah_path
+
+    within("[data-zakah-step=hawl]") do
+      assert_selector "[data-zakah-hawl=found] dd", text: "26.06.2025"
+      assert_selector "[data-zakah-hawl=anniversary]",
+                      text: "With this start date, your hawl anniversary is 16.06.2026 (1 Muharram 1448 AH)."
+      assert_button "Confirm this date"
+    end
     within("[data-zakah-step=result]") do
-      assert_text "$500.00"
-      assert_text I18n.t("zakah.result.valued_on", date: I18n.l(anniversary, format: :long))
+      assert_text "Estimate incomplete"
+      assert_text "Confirm your hawl start date to finish the estimate."
+      assert_no_text "$"
     end
 
-    stub_interfaces(complete: true, anniversary_on: anniversary, net: 5_000, nisab: 5_950)
-    visit zakah_path
-    within("[data-zakah-step=result]") { assert_text I18n.t("zakah.result.below_nisab") }
-
-    pending_on = 20.days.from_now.to_date
-    stub_interfaces(complete: false, anniversary_on: pending_on, net: 20_000, nisab: 5_950)
-    visit zakah_path
+    within("[data-zakah-step=hawl]") { click_button "Confirm this date" }
+    assert_selector "[data-zakah-step=hawl] [data-zakah-hawl=start] dd", text: "26.06.2025 (1 Muharram 1447 AH)"
+    assert_equal HAWL_START_ON, @user.reload.zakah_setting.hawl_start_on
     within("[data-zakah-step=result]") do
-      assert_text I18n.t("zakah.result.hawl_pending", date: I18n.l(pending_on, format: :long))
+      assert_text "$500.00"
+      assert_text "Valued on June 16, 2026"
+    end
+
+    within("[data-zakah-step=hawl]") { click_link I18n.t("zakah.hawl.open_form") }
+    within("dialog[open]") do
+      field = find("input[type=date][name='zakah_setting[hawl_start_on]']")
+      execute_script("arguments[0].value = arguments[1]", field, HAWL_ANNIVERSARY_ON.iso8601)
+      assert_equal HAWL_ANNIVERSARY_ON.iso8601, field.value
+      click_button "Save"
+    end
+    within("[data-zakah-step=result]") do
+      assert_text "Hawl completes on June 06, 2027."
+      assert_no_text "$"
+    end
+    assert_selector "[data-zakah-step=hawl] [data-zakah-hawl=anniversary]",
+                    text: "Hawl completes on 06.06.2027 (1 Muharram 1449 AH)."
+
+    account.balances.find_by!(date: HAWL_TODAY, currency: account.currency).destroy!
+    create_balance(account: account, date: HAWL_TODAY, balance: 400)
+    visit zakah_path
+
+    within("[data-zakah-step=hawl] [data-zakah-hawl=reset]") do
+      assert_text "Your start date of 16.06.2026 no longer counts."
+      assert_text "On 17.06.2026, your net wealth was $400.00, below the nisab of $595.00."
+    end
+    within("[data-zakah-step=result]") do
+      assert_text "Below nisab today. No zakah is due for the current hawl."
       assert_no_text "$"
     end
   end
@@ -88,23 +119,5 @@ class ZakahTest < ApplicationSystemTestCase
     def rendered_steps
       assert_selector "[data-zakah-step]", count: STEPS.size
       all("[data-zakah-step]").map { |step| step["data-zakah-step"] }
-    end
-
-    def stub_interfaces(complete:, anniversary_on:, net:, nisab:)
-      zero = Money.new(0, "USD")
-      Zakah::Hawl.any_instance.stubs(:status).returns(
-        Zakah::Hawl::Status.new(found_start_on: anniversary_on - 354, confirmed_start_on: anniversary_on - 354,
-                                anniversary_on: anniversary_on, complete: complete, gaps: [])
-      )
-      Zakah::NetWealth.any_instance.stubs(:on).returns(
-        Zakah::NetWealth::Breakdown.new(lines: [], zakatable_total: Money.new(net, "USD"),
-                                        eligible_debt: zero, surplus_assets: zero,
-                                        earned_interest: zero, interest_owed: zero, gaps: [])
-      )
-      Zakah::Nisab.any_instance.stubs(:on).returns(
-        Zakah::Nisab::Value.new(threshold: Money.new(nisab, "USD"), basis: :silver,
-                                gold: Money.new(nisab * 2, "USD"), silver: Money.new(nisab, "USD"),
-                                gold_quote_on: Date.current, silver_quote_on: Date.current, gaps: [])
-      )
     end
 end

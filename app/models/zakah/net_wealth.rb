@@ -67,20 +67,27 @@ class Zakah::NetWealth
 
   def on(date) = between(date, date).fetch(date)
 
-  def rate_windows_on(date)
-    _, history = (@prepared_histories[[ date, date ]] ||= build_history(date, date))
+  def rate_windows_on(date) = rate_windows_between(date, date)
+
+  def rate_windows_between(from, to)
+    _, history = (@prepared_histories[[ from, to ]] ||= build_history(from, to))
     history.rate_windows
   end
 
   # One Breakdown per day, days with no data included, for walks over the hawl.
-  def between(from, to)
-    # Reuse what the import check prepared while keeping later valuations fresh.
-    base_lines, history, chosen = @prepared_histories.delete([ from, to ]) || build_history(from, to)
-    method = rules.debts.value.fetch(:method)
-    (from..to).index_with { |date| breakdown_on(date, base_lines, history, method, chosen: chosen) }
+  def between(from, to, earlier: nil)
+    recent = read_window(from, to)
+    earlier ? recent.merge(read_window(earlier.begin, earlier.end)) : recent
   end
 
   private
+    def read_window(from, to)
+      # Reuse what the import check prepared while keeping later valuations fresh.
+      base_lines, history, chosen = @prepared_histories.delete([ from, to ]) || build_history(from, to)
+      method = rules.debts.value.fetch(:method)
+      (from..to).index_with { |date| breakdown_on(date, base_lines, history, method, chosen: chosen) }
+    end
+
     def build_history(from, to)
       settings = ZakahAccountSetting.accessible_for(user).visible.merge(Account.alphabetically)
                                     .preload(account: :accountable).to_a

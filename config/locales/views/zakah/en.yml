@@ -30,6 +30,9 @@ en:
     estimate_incomplete: Estimate incomplete
     gaps:
       before_history: "%{account}: its balance history starts on %{date}, and not from a recorded zero, so the days before are unknown."
+      hawl_day_unknown: Your wealth could not be compared with nisab on %{date}.
+      hawl_history_limit: The history checked starts on %{date}.
+      hawl_start_unconfirmed: Confirm your hawl start date to finish the estimate.
       missing_amount: An amount the estimate needs is missing.
       missing_anniversary: The date your hawl completes isn't known yet.
       missing_asset_kind: "%{account} needs a kind."
@@ -41,7 +44,6 @@ en:
       negative_cash: "%{account}: on %{date} its holdings are worth more than the account, so its cash is unknown."
       no_accounts_chosen: You haven't chosen your accounts yet.
       no_balance_history: "%{account} has no balance history yet."
-      not_built: Not built yet.
       outside_calendar_range: A date is outside the range of the Hijri calendar the app knows.
       unclassified_asset: "%{account}'s kind doesn't say how zakah applies to it."
       unsupported_currency: "%{account}'s currency isn't one the app knows, so it can't be converted."
@@ -67,6 +69,7 @@ en:
       title: Zakah
     result:
       below_nisab: Below nisab — no zakah is due.
+      below_today: Below nisab today. No zakah is due for the current hawl.
       hawl_pending: Hawl completes on %{date}.
       rate_of_net: "%{rate} of the net zakatable wealth held that day."
       title: Zakah due

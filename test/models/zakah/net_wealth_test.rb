@@ -320,18 +320,19 @@ class Zakah::NetWealthTest < ActiveSupport::TestCase
     Holding.create!(account: account, security: Security.cash_for(account, currency: "GBP"), date: row_date,
                     qty: 100, price: 1, amount: 100, currency: "GBP")
 
+    recent = (@day - 2)..@day
     expected = {
-      %w[EUR USD] => [ @day..@day ],
+      %w[EUR USD] => [ recent ],
       %w[GBP EUR] => [ row_date..row_date ],
-      %w[GBP USD] => [ @day..@day ]
+      %w[GBP USD] => [ recent ]
     }
-    assert_equal expected, @subject.rate_windows_on(@day)
+    assert_equal expected, @subject.rate_windows_between(recent.begin, recent.end)
 
     ExchangeRate.create!(from_currency: "GBP", to_currency: "EUR", date: row_date, rate: 1)
     ExchangeRate.create!(from_currency: "EUR", to_currency: "USD", date: @day, rate: 1)
     ExchangeRate.create!(from_currency: "GBP", to_currency: "USD", date: @day, rate: 2)
 
-    assert_equal usd(600), @subject.on(@day).zakatable_total
+    assert_equal usd(600), @subject.between(recent.begin, recent.end).fetch(@day).zakatable_total
   end
 
   test "a holding the sync valued one to one makes the account unknown" do
@@ -524,7 +525,7 @@ class Zakah::NetWealthTest < ActiveSupport::TestCase
 
     assert_equal usd(6_200), result.eligible_debt
     assert(result.debt_lines.all? { |line| line.treatment == :debt && line.ruling_key.nil? })
-    assert_not_includes result.gaps, Zakah::Gap::NOT_BUILT
+    assert_empty result.gaps
 
     ZakahAccountSetting.find_by!(account: accounts(:other_liability)).update!(included: false)
     assert_equal usd(6_000), @subject.on(@day).eligible_debt
@@ -758,6 +759,18 @@ class Zakah::NetWealthTest < ActiveSupport::TestCase
 
     assert_equal [ from, from + 1, from + 2 ], results.keys
     (from..from + 2).each { |day| assert_equal @subject.on(day), results.fetch(day) }
+  end
+
+  test "between also reads a disjoint interval with its own carried balance" do
+    tick(@depository)
+    create_balance(account: @depository, date: @day - 400, balance: 400)
+    create_balance(account: @depository, date: @day - 2, balance: 1000)
+    earlier = (@day - 399)..(@day - 398)
+    recent = (@day - 2)..@day
+
+    totals = @subject.between(recent.begin, recent.end, earlier: earlier).transform_values(&:zakatable_total)
+
+    assert_equal earlier.index_with { usd(400) }.merge(recent.index_with { usd(1000) }), totals
   end
 
   test "between matches on for every day" do

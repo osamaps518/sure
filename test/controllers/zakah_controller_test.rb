@@ -1,7 +1,8 @@
 require "test_helper"
+require_relative "../support/zakah_walk_test_helper"
 
 class ZakahControllerTest < ActionDispatch::IntegrationTest
-  include BalanceTestHelper
+  include ZakahWalkTestHelper
 
   setup do
     # Fixture balance rows set only `balance`; their end_balance reads 0.
@@ -49,7 +50,12 @@ class ZakahControllerTest < ActionDispatch::IntegrationTest
     assert_select "h1", text: I18n.t("zakah.show.title")
     assert_select "header span[title=?]", I18n.t("shared.preview")
     assert_equal %w[assets total debts nisab hawl result], css_select("[data-zakah-step]").map { |step| step["data-zakah-step"] }
-    assert_select "[data-zakah-step]", text: /#{Regexp.escape(I18n.t("zakah.gaps.not_built"))}/, count: 2 # hawl and result: no start date yet
+    assert_select "[data-zakah-step=total] li", text: I18n.t("zakah.gaps.no_accounts_chosen")
+    %w[hawl result].each do |step|
+      assert_select "[data-zakah-step=#{step}] li", text: "Your wealth could not be compared with nisab on #{I18n.l(Date.current, format: :long)}."
+      assert_select "[data-zakah-step=#{step}] li", text: "Silver price unavailable for this date."
+    end
+    assert_select "[data-zakah-step=hawl] [data-zakah-hawl]", count: 0
     assert_select ".translation_missing", count: 0
     [ edit_zakah_accounts_path, edit_zakah_debts_path, edit_zakah_hawl_path ].each do |path|
       assert_select "a[href=?][data-turbo-frame=modal]", path
@@ -204,36 +210,198 @@ class ZakahControllerTest < ActionDispatch::IntegrationTest
     assert_select "[data-zakah-step=total]", text: /#{Regexp.escape(I18n.t("zakah.gaps.no_accounts_chosen"))}/
   end
 
-  test "a completed hawl values wealth and nisab on its anniversary" do
-    set_preferences("preview_features_enabled" => true, "zakah_enabled" => true)
-    anniversary = 10.days.ago.to_date
-    Zakah::Hawl.any_instance.stubs(:status).returns(hawl_status(complete: true, anniversary_on: anniversary))
-    Zakah::NetWealth.any_instance.stubs(:on).returns(breakdown(0)) # the hawl start date
-    Zakah::NetWealth.any_instance.expects(:on).with(anniversary).returns(breakdown(10_000))
-    Zakah::Nisab.any_instance.expects(:on).with(anniversary).returns(nisab(5_000))
+  test "an unconfirmed crossing shows today's figures until the user confirms it" do
+    enable_zakah_for_walk
+    seed_anniversary_example(@user)
+
+    assert_no_difference("ZakahSetting.count") { get zakah_path }
+
+    assert_response :success
+    assert_select "[data-zakah-step=total]", text: /\$30,000\.00/
+    assert_select "[data-zakah-step=hawl]" do
+      assert_select "[data-zakah-hawl=found] dd", text: "26.06.2025"
+      assert_select "[data-zakah-hawl=anniversary]",
+                    text: "With this start date, your hawl anniversary is 16.06.2026 (1 Muharram 1448 AH)."
+      assert_select "form[action=?] button", zakah_hawl_path, text: "Confirm this date"
+      assert_select "form[action=?] input[name='zakah_setting[hawl_start_on]'][value='2025-06-26']", zakah_hawl_path
+    end
+    assert_select "[data-zakah-step=result]" do
+      assert_select "p", text: "Estimate incomplete"
+      assert_select "li", text: "Confirm your hawl start date to finish the estimate."
+      assert_select "p", text: /\$/, count: 0
+    end
+
+    patch zakah_hawl_path, params: { zakah_setting: { hawl_start_on: "2025-06-26" } }
+    follow_redirect!
+
+    assert_equal HAWL_START_ON, @user.reload.zakah_setting.hawl_start_on
+    assert_select "[data-zakah-step=hawl] [data-zakah-hawl=start] dd", text: "26.06.2025 (1 Muharram 1447 AH)"
+    assert_select "[data-zakah-step=hawl] form[action=?]", zakah_hawl_path, count: 0
+    assert_select "[data-zakah-step=result]", text: /\$500\.00/
+  end
+
+  test "a price gap shows a lower bound and no proposal" do
+    enable_zakah_for_walk
+    seed_checking_balances(@user, HAWL_TODAY - 10 => 400, HAWL_TODAY - 9 => 1000)
+    seed_metal_quotes(HAWL_TODAY - 10, HAWL_TODAY, step: 1, metals: { "XAU" => 100 })
+    [ HAWL_TODAY - 9, HAWL_TODAY - 2 ].each { |date| seed_metal_quotes(date, metals: { "XAG" => 1 }) }
 
     get zakah_path
 
     assert_response :success
-    assert_select "[data-zakah-step=result]", text: /\$250\.00/
+    assert_select "[data-zakah-step=hawl]" do
+      assert_select "[data-zakah-hawl=since_at_least]", text: "Above nisab since at least 15.06.2026."
+      assert_select "li", text: "Your wealth could not be compared with nisab on June 14, 2026."
+      assert_select "[data-zakah-hawl=found], [data-zakah-hawl=anniversary]", count: 0
+      assert_select "form[action=?]", zakah_hawl_path, count: 0
+    end
+    assert_select "[data-zakah-step=result] li", text: "Silver price unavailable for this date."
+  end
+
+  test "reaching the recent window edge shows the history limit" do
+    enable_zakah_for_walk
+    first = HAWL_TODAY - 1.year
+    seed_checking_balances(@user, first - 1 => 1000)
+    seed_metal_quotes(first, HAWL_TODAY)
+
+    get zakah_path
+
+    assert_response :success
+    assert_select "[data-zakah-step=hawl]" do
+      assert_select "[data-zakah-hawl=since_at_least]", text: "Above nisab since at least 17.06.2025."
+      assert_select "li", text: "The history checked starts on June 17, 2025."
+      assert_select "[data-zakah-hawl=found], [data-zakah-hawl=anniversary]", count: 0
+      assert_select "form[action=?]", zakah_hawl_path, count: 0
+    end
+    assert_select "[data-zakah-step=result] p", text: "Estimate incomplete"
+  end
+
+  test "a valued low today describes the current hawl without an amount" do
+    enable_zakah_for_walk
+    seed_checking_balances(@user, HAWL_TODAY - 2 => 1000, HAWL_TODAY => 594)
+    seed_metal_quotes(HAWL_TODAY - 2, HAWL_TODAY)
+
+    get zakah_path
+
+    assert_response :success
+    assert_select "[data-zakah-step=hawl] [data-zakah-hawl=below_today]",
+                  text: "Your wealth is below nisab today. There is no current hawl start date."
+    assert_select "[data-zakah-step=hawl] form[action=?]", zakah_hawl_path, count: 0
+    assert_select "[data-zakah-step=result] p", text: "Below nisab today. No zakah is due for the current hawl."
+    assert_select "[data-zakah-step=result] p", text: /\$/, count: 0
+  end
+
+  test "a saved start keeps resetting until the user confirms the proven restart" do
+    start = HAWL_START_ON
+    today = start + 5
+    enable_zakah_for_walk(today)
+    seed_checking_balances(@user, start - 1 => 400, start => 1000, start + 2 => 400, start + 3 => 1200)
+    seed_metal_quotes(start - 1, today)
+    setting = @user.create_zakah_setting!
+    assert setting.confirm_hawl_start(start)
+    saved = setting.attributes.slice("hawl_start_on", "hawl_confirmed_at", "updated_at")
+
+    2.times do
+      get zakah_path
+
+      assert_response :success
+      assert_reset_and_restart
+      assert_equal saved, setting.reload.attributes.slice("hawl_start_on", "hawl_confirmed_at", "updated_at")
+    end
+
+    patch zakah_hawl_path, params: { zakah_setting: { hawl_start_on: start.iso8601 } }
+    follow_redirect!
+
+    assert_reset_and_restart
+
+    patch zakah_hawl_path, params: { zakah_setting: { hawl_start_on: (start + 3).iso8601 } }
+    follow_redirect!
+
+    assert_select "[data-zakah-step=hawl] [data-zakah-hawl=reset]", count: 0
+    assert_select "[data-zakah-step=hawl] [data-zakah-hawl=start] dd", text: /29\.06\.2025/
+    assert_select "[data-zakah-step=result] p", text: "Hawl completes on June 19, 2026."
+  end
+
+  test "a reset still shows a lower bound when the restart crosses a quote gap" do
+    start = HAWL_START_ON
+    today = start + 9
+    enable_zakah_for_walk(today)
+    seed_checking_balances(@user, start - 1 => 400, start => 1000, start + 2 => 400, start + 3 => 1200)
+    seed_metal_quotes(start - 1, today, step: 1, metals: { "XAU" => 100 })
+    [ start - 1, start, start + 7 ].each { |date| seed_metal_quotes(date, metals: { "XAG" => 1 }) }
+    assert @user.create_zakah_setting!.confirm_hawl_start(start)
+
+    get zakah_path
+
+    assert_response :success
+    assert_select "[data-zakah-step=hawl] [data-zakah-hawl=reset] p", text: /On 28\.06\.2025, your net wealth was/
+    assert_select "[data-zakah-step=hawl] [data-zakah-hawl=since_at_least]", text: "Above nisab since at least 03.07.2025."
+    assert_select "[data-zakah-step=hawl] form[action=?]", zakah_hawl_path, count: 0
+    assert_select "[data-zakah-step=result] li", text: "Silver price unavailable for this date."
+  end
+
+  test "a reset with a valued low today gives the current-hawl below result" do
+    start = HAWL_START_ON
+    today = start + 2
+    enable_zakah_for_walk(today)
+    seed_checking_balances(@user, start - 1 => 400, start => 1000, today => 400)
+    seed_metal_quotes(start - 1, today)
+    assert @user.create_zakah_setting!.confirm_hawl_start(start)
+
+    get zakah_path
+
+    assert_response :success
+    assert_select "[data-zakah-step=hawl] [data-zakah-hawl=reset] p", text: /\$400\.00, below the nisab of \$595\.00/
+    assert_select "[data-zakah-step=hawl] [data-zakah-hawl=below_today]",
+                  text: "Your wealth is below nisab today. There is no current hawl start date."
+    assert_select "[data-zakah-step=result] p", text: "Below nisab today. No zakah is due for the current hawl."
+    assert_select "[data-zakah-step=result] p", text: /\$/, count: 0
+  end
+
+  test "a completed hawl values wealth and nisab on its anniversary" do
+    set_preferences("preview_features_enabled" => true, "zakah_enabled" => true)
+    today = Date.new(2026, 6, 17)
+    travel_to @user.family.resolved_time_zone.local(2026, 6, 17, 12)
+    anniversary = Date.new(2026, 6, 16)
+    seed_confirmed_year(today)
+
+    get zakah_path
+
+    assert_response :success
+    assert_select "[data-zakah-step=hawl] [data-zakah-hawl=reset]", count: 0
+    assert_select "[data-zakah-step=result]", text: /\$500\.00/
     assert_select "[data-zakah-step=result]",
                   text: /#{Regexp.escape(I18n.t("zakah.result.valued_on", date: I18n.l(anniversary, format: :long)))}/
   end
 
   test "a pending hawl values today and says when the hawl completes" do
     set_preferences("preview_features_enabled" => true, "zakah_enabled" => true)
-    anniversary = 20.days.from_now.to_date
-    Zakah::Hawl.any_instance.stubs(:status).returns(hawl_status(complete: false, anniversary_on: anniversary))
-    Zakah::NetWealth.any_instance.stubs(:on).returns(breakdown(0)) # the hawl start date
-    Zakah::NetWealth.any_instance.expects(:on).with(Date.current).returns(breakdown(10_000))
-    Zakah::Nisab.any_instance.expects(:on).with(Date.current).returns(nisab(5_000))
+    today = Date.new(2026, 6, 15)
+    travel_to @user.family.resolved_time_zone.local(2026, 6, 15, 12)
+    anniversary = Date.new(2026, 6, 16)
+    seed_confirmed_year(today)
 
     get zakah_path
 
     assert_response :success
+    assert_select "[data-zakah-step=hawl] [data-zakah-hawl=reset]", count: 0
+    assert_select "[data-zakah-step=total]", text: /\$10,000\.00/
     assert_select "[data-zakah-step=result]",
                   text: /#{Regexp.escape(I18n.t("zakah.result.hawl_pending", date: I18n.l(anniversary, format: :long)))}/
     assert_select "[data-zakah-step=result]", text: /\$/, count: 0
+  end
+
+  test "a completed hawl before the recent window still uses historical valuation" do
+    set_preferences("preview_features_enabled" => true, "zakah_enabled" => true)
+    travel_to @user.family.resolved_time_zone.local(2028, 6, 17, 12)
+    sign_in @user
+    seed_confirmed_year(Date.new(2026, 6, 17))
+
+    get zakah_path
+
+    assert_response :success
+    assert_select "[data-zakah-step=result]", text: /\$500\.00/
+    assert_select "[data-zakah-step=result]", text: /June 16, 2026/
   end
 
   test "step 5 warns when the start date is before an account's history" do
@@ -241,11 +409,8 @@ class ZakahControllerTest < ActionDispatch::IntegrationTest
     start_on = Date.current - 100
     @user.create_zakah_setting!.confirm_hawl_start(start_on)
     account = accounts(:depository)
-    line = Zakah::NetWealth::Line.new(account: account, value: nil, ruling_key: nil, treatment: nil, debt_offset: nil,
-                                      history_starts_on: start_on + 30,
-                                      gaps: [ Zakah::Gap.new(reason: :before_history, subject: account, on: start_on) ])
-    Zakah::NetWealth.any_instance.stubs(:on).returns(breakdown(0))
-    Zakah::NetWealth.any_instance.stubs(:on).with(start_on).returns(breakdown(0).with(lines: [ line ]))
+    ZakahAccountSetting.create!(user: @user, account: account, included: true)
+    create_balance(account: account, date: start_on + 30, balance: 1000)
 
     get zakah_path
 
@@ -265,10 +430,12 @@ class ZakahControllerTest < ActionDispatch::IntegrationTest
     count_carry_forward = ->(*, payload) do
       carry_forward_queries += 1 if payload[:sql].match?(/JOIN LATERAL .*ORDER BY "balances"\."date" DESC/m)
     end
-    ActiveSupport::Notifications.subscribed(count_carry_forward, "sql.active_record") { get zakah_path }
+    ActiveRecord::Base.uncached do
+      ActiveSupport::Notifications.subscribed(count_carry_forward, "sql.active_record") { get zakah_path }
+    end
 
     assert_response :success
-    assert_equal 2, carry_forward_queries
+    assert_equal 1, carry_forward_queries
     assert_select "[data-zakah-hawl=history]", count: 0
     assert_select "[data-zakah-step=hawl] li", text: I18n.t("zakah.gaps.no_balance_history", account: account.name)
     assert_select "[data-zakah-hawl=enter_yourself]", text: I18n.t("zakah.hawl.history.enter_yourself")
@@ -278,7 +445,8 @@ class ZakahControllerTest < ActionDispatch::IntegrationTest
     set_preferences("preview_features_enabled" => true, "zakah_enabled" => true)
     today = Date.current
     @user.create_zakah_setting!.confirm_hawl_start(today)
-    Zakah::NetWealth.any_instance.expects(:on).with(today).once.returns(breakdown(0))
+    Zakah::NetWealth.any_instance.expects(:on).never
+    Zakah::Nisab.any_instance.expects(:on).never
 
     get zakah_path
 
@@ -331,21 +499,26 @@ class ZakahControllerTest < ActionDispatch::IntegrationTest
       @user.update!(preferences: (@user.preferences || {}).merge(prefs))
     end
 
-    def hawl_status(complete:, anniversary_on:)
-      Zakah::Hawl::Status.new(found_start_on: anniversary_on - 354, confirmed_start_on: anniversary_on - 354,
-                              anniversary_on: anniversary_on, complete: complete, gaps: [])
+    def assert_reset_and_restart
+      assert_select "[data-zakah-step=hawl]" do
+        assert_select "[data-zakah-hawl=reset] p", text: /Your start date of 26\.06\.2025 no longer counts/
+        assert_select "[data-zakah-hawl=found] dd", text: "29.06.2025"
+        assert_select "form[action=?] button", zakah_hawl_path, text: "Confirm this date"
+        assert_select "[data-zakah-hawl=start]", count: 0
+      end
+      assert_select "[data-zakah-step=result] p", text: "Estimate incomplete"
+      assert_select "[data-zakah-step=result] li", text: "Confirm your hawl start date to finish the estimate."
     end
 
-    def breakdown(zakatable_total)
-      zero = Money.new(0, "USD")
-      Zakah::NetWealth::Breakdown.new(lines: [], zakatable_total: Money.new(zakatable_total, "USD"),
-                                      eligible_debt: zero, surplus_assets: zero,
-                                      earned_interest: zero, interest_owed: zero, gaps: [])
+    def enable_zakah_for_walk(today = HAWL_TODAY)
+      set_preferences("preview_features_enabled" => true, "zakah_enabled" => true)
+      @user.family.update!(date_format: "%d.%m.%Y")
+      travel_to_family_day(@user, today)
+      sign_in @user
     end
 
-    def nisab(threshold)
-      Zakah::Nisab::Value.new(threshold: Money.new(threshold, "USD"), basis: :silver,
-                              gold: Money.new(threshold * 2, "USD"), silver: Money.new(threshold, "USD"),
-                              gold_quote_on: Date.current, silver_quote_on: Date.current, gaps: [])
+    def seed_confirmed_year(through)
+      seed_anniversary_example(@user, through: through)
+      assert @user.create_zakah_setting!.confirm_hawl_start(HAWL_START_ON)
     end
 end

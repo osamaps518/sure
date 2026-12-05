@@ -22,14 +22,19 @@ class Zakah::Nisab
 
   # One Value per day, from one price query. Cached until a rate
   # for these pairs is stored or changed, or the madhab changes.
-  def between(from, to)
-    Rails.cache.fetch(cache_key(from, to), expires_in: CACHE_TTL) do
-      quotes = @prices.all_between(from, to)
-      (from..to).index_with { |date| value(quotes.transform_values { |by_date| by_date.fetch(date) }) }
-    end
+  def between(from, to, earlier: nil)
+    recent = read_window(from, to)
+    earlier ? recent.merge(read_window(earlier.begin, earlier.end)) : recent
   end
 
   private
+    def read_window(from, to)
+      Rails.cache.fetch(cache_key(from, to), expires_in: CACHE_TTL) do
+        quotes = @prices.all_between(from, to)
+        (from..to).index_with { |date| value(quotes.transform_values { |by_date| by_date.fetch(date) }) }
+      end
+    end
+
     def setting = @setting ||= user.zakah_setting_or_default
 
     def ruling = setting.rules.nisab.value

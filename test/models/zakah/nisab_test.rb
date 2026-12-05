@@ -100,6 +100,19 @@ class Zakah::NisabTest < ActiveSupport::TestCase
     assert_equal money(1_190), values[@day + 9].threshold
   end
 
+  test "between also reads a disjoint interval with its own carried prices" do
+    price_per_gram("XAU", 100, on: @day - 400)
+    price_per_gram("XAG", 1, on: @day - 400)
+    price_per_gram("XAU", 100, on: @day - 2)
+    price_per_gram("XAG", 2, on: @day - 2)
+    earlier = (@day - 399)..(@day - 398)
+    recent = (@day - 2)..@day
+
+    thresholds = @nisab.between(recent.begin, recent.end, earlier: earlier).transform_values(&:threshold)
+
+    assert_equal earlier.index_with { money(595) }.merge(recent.index_with { money(1_190) }), thresholds
+  end
+
   test "on equals the matching day of between" do
     price_per_gram("XAU", 100)
     price_per_gram("XAG", 1)
