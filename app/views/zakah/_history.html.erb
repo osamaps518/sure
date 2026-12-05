@@ -1,0 +1,33 @@
+<%# locals: (years:, calendar:) %>
+<% tones = { due: :warning, paid: :success, estimate_incomplete: :neutral } %>
+<%= render DS::Card.new(class: "gap-4", data: { zakah_history: true }, aria: { label: t("zakah.history.title") }) do %>
+  <div class="space-y-1">
+    <h2 class="text-lg font-medium text-primary"><%= t("zakah.history.title") %></h2>
+    <p class="text-sm text-secondary"><%= t("zakah.history.description") %></p>
+  </div>
+
+  <ul class="divide-y divide-subdued">
+    <% years.each do |year| %>
+      <li id="<%= dom_id(year) %>" class="flex flex-wrap items-center justify-between gap-3 py-3" data-zakah-year="<%= year.status %>">
+        <div class="space-y-1">
+          <p class="text-sm font-medium text-primary">
+            <%= t("zakah.history.due_on", date: zakah_date(year.anniversary_on, calendar.from_date(year.anniversary_on))) %>
+          </p>
+          <% if year.due %>
+            <p class="text-sm text-secondary tabular-nums privacy-sensitive"><%= format_money(year.due) %></p>
+          <% end %>
+        </div>
+        <div class="flex items-center gap-2">
+          <%= render DS::Pill.new(label: t("zakah.history.status.#{year.status}"), tone: tones.fetch(year.status), marker: false) %>
+          <% if year.paid? %>
+            <%= render DS::Button.new(text: t("zakah.history.undo"), href: zakah_year_payment_path(year), method: :delete,
+                                      variant: :secondary, size: :sm, icon: "undo-2") %>
+          <% elsif year.due %>
+            <%= render DS::Button.new(text: t("zakah.history.mark_paid"), href: zakah_year_payment_path(year), method: :post,
+                                      size: :sm, icon: "check") %>
+          <% end %>
+        </div>
+      </li>
+    <% end %>
+  </ul>
+<% end %>

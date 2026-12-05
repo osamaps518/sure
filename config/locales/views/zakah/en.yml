@@ -98,6 +98,16 @@ en:
       outside_calendar_range: A date is outside the range of the Hijri calendar the app knows.
       unclassified_asset: "%{account}'s kind doesn't say how zakah applies to it."
       unsupported_currency: "%{account}'s currency isn't one the app knows, so it can't be converted."
+    history:
+      description: Each completed hawl year, so you can record when you pay it.
+      due_on: Due %{date}
+      mark_paid: Mark as paid
+      status:
+        due: Due
+        estimate_incomplete: Estimate incomplete
+        paid: Paid
+      title: Zakah history
+      undo: Undo
     lines:
       account: Account
       history_from: History from %{date}
@@ -117,6 +127,12 @@ en:
         invalid: That madhab isn't one the app offers.
         saved: Madhab saved.
     not_enabled: Turn on Zakah in Settings → Preferences to see this page.
+    payments:
+      create:
+        marked: Marked as paid.
+        unknown_amount: This year can only be marked as paid once its amount is known.
+      destroy:
+        undone: Payment undone. The year is due again.
     preference:
       description: Show a Zakah page in the sidebar, under Portfolio.
       title: Zakah
