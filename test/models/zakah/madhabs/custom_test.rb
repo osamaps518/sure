@@ -18,9 +18,9 @@ class Zakah::Madhabs::CustomTest < ActiveSupport::TestCase
   end
 
   test "Start from fills in a madhab's views" do
-    assert_equal({ "worn_jewelry" => "counted", "debt_method" => "full", "hawl_break" => "at_ends" },
+    assert_equal({ "worn_jewelry" => "counted", "debt_method" => "full", "hawl_break" => "at_ends", "fitr_payment" => "cash_allowed" },
                  Zakah::Madhabs::Custom.choices_of("hanafi"))
-    assert_equal({ "worn_jewelry" => "exempt", "debt_method" => "surplus_first", "hawl_break" => "any_day" },
+    assert_equal({ "worn_jewelry" => "exempt", "debt_method" => "surplus_first", "hawl_break" => "any_day", "fitr_payment" => "food_only" },
                  Zakah::Madhabs::Custom.choices_of("maliki"))
   end
 

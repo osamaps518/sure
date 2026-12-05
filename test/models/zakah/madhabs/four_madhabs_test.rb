@@ -39,6 +39,7 @@ class Zakah::Madhabs::FourMadhabsTest < ActiveSupport::TestCase
 
     expected.each { |key, payment| assert_equal payment, Zakah::Madhab.for(key).fitr_payment.value, key }
     assert_equal :food_only, Zakah::Madhabs::Custom.new("worn_jewelry" => "counted").fitr_payment.value
+    assert_equal :cash_allowed, Zakah::Madhabs::Custom.new("fitr_payment" => "cash_allowed").fitr_payment.value
   end
 
   test "every ruling cites at least one source with a URL" do

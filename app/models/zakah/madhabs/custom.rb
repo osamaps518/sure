@@ -7,7 +7,8 @@ class Zakah::Madhabs::Custom < Zakah::Madhabs::Base
   OPTIONS = {
     "worn_jewelry" => { "counted" => %w[hanafi], "exempt" => %w[maliki shafii hanbali] },
     "debt_method" => { "full" => %w[hanafi hanbali], "surplus_first" => %w[maliki], "none" => %w[shafii] },
-    "hawl_break" => { "any_day" => %w[maliki shafii hanbali], "at_ends" => %w[hanafi] }
+    "hawl_break" => { "any_day" => %w[maliki shafii hanbali], "at_ends" => %w[hanafi] },
+    "fitr_payment" => { "cash_allowed" => %w[hanafi], "food_only" => %w[maliki shafii hanbali] }
   }.freeze
 
   # Whether a stored choices hash holds only known rules and options.
@@ -47,8 +48,7 @@ class Zakah::Madhabs::Custom < Zakah::Madhabs::Base
 
   def hawl_break = chosen(:hawl_break) || default_madhab.hawl_break
 
-  # Not a custom rule: Zakat al-Fitr follows the default madhab.
-  def fitr_payment = default_madhab.fitr_payment
+  def fitr_payment = chosen(:fitr_payment) || default_madhab.fitr_payment
 
   private
     def chosen(rule)
