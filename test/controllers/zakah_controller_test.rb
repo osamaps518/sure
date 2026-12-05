@@ -152,7 +152,8 @@ class ZakahControllerTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_select "[data-zakah-nisab=preparing]"
     perform_enqueued_jobs(only: Zakah::PriceHistoryImportJob)
-    assert_equal 2, DebugLogEntry.where(family: @user.family, source: "zakah_price_history").count
+    assert_equal %w[AUD/USD XAG/USD XAU/USD],
+                 DebugLogEntry.where(family: @user.family, source: "zakah_price_history").map { |entry| entry.metadata["pair"] }.sort
 
     2.times do
       travel 1.hour
@@ -182,6 +183,7 @@ class ZakahControllerTest < ActionDispatch::IntegrationTest
     ExchangeRate.create!(from_currency: "EUR", to_currency: "USD", date: HAWL_TODAY, rate: 2)
     assert @user.create_zakah_setting!.confirm_hawl_start(HAWL_START_ON)
     Rails.stubs(:cache).returns(ActiveSupport::Cache::MemoryStore.new)
+    ExchangeRate.stubs(:import_provider_rates).with(has_entry(from: "AUD")).returns(0)
     ExchangeRate.expects(:import_provider_rates).with(has_entry(from: "EUR")).once.returns(0)
 
     perform_enqueued_jobs(only: Zakah::PriceHistoryImportJob) { get zakah_path }
