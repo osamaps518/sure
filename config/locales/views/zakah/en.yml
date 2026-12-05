@@ -74,12 +74,10 @@ en:
         one: "%{number} day"
         other: "%{number} days"
       days_html: Your zakah could feed a family for %{days}.
-      estimate_html: "Estimate based on %{source}'s A$99 food pack, which feeds a family of up to five for a month."
       families_html: Your zakah could feed %{families} for a month.
       family_count:
         one: "%{number} family"
         other: "%{number} families"
-      source: Islamic Relief Australia
     fitr:
       before_eid: Before the Eid prayer, %{date}
       calculate: Calculate

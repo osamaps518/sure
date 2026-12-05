@@ -146,12 +146,11 @@ class Zakah::SummaryViewTest < ActionView::TestCase
     assert_select "a[href='#zakah-step-assets']", text: "Review 1 item"
   end
 
-  test "due says how many families it could feed, linking the food pack's source" do
+  test "due shows only the food estimate in the family callout" do
     render_summary(status: :due, due: Money.new(1_000, "AUD"), confirmed_start_on: @start, anniversary_on: @anniversary, complete: true)
 
-    assert_select "[data-zakah-rate] + [data-zakah-family-food]" do
+    assert_select "[data-zakah-family-food]", text: "Your zakah could feed 10 families for a month." do
       assert_select ".privacy-sensitive", text: "10 families"
-      assert_select "a[href=?][target=_blank]", Zakah::FamilyFood::SOURCE.url, text: /Islamic Relief Australia/
     end
   end
 
